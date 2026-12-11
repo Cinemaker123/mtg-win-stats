@@ -170,7 +170,7 @@ work. An invalid hash normalizes to `#/`.
                            // snapshot from when the game was recorded
       isWinner: boolean   // exactly one winner per game
     }
-  ]                  // 2-4 participants
+  ]                  // 2-5 participants
 }
 ```
 

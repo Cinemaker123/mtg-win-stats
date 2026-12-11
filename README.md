@@ -89,7 +89,7 @@ Security hardening is documented in `auth.md`.
    - A D20 triple-click easter egg (ignored on interactive elements)
 
 2. **New Game Modal**
-   - A 2x2 grid of players. Tap a cell to crown the winner (border + 👑).
+   - A five-seat grid of players. Tap a cell to crown the winner (border + 👑).
    - A deck select per player (sorted by games played)
    - "＋ Neues Deck" quick-add writes to the deck registry
    - You can remove a participant (✕, minimum `MIN_PARTICIPANTS`) and add them

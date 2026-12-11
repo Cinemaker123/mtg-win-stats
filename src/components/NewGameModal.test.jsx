@@ -7,7 +7,7 @@ import { render, fireEvent, cleanup } from "@testing-library/react";
 // so the data layer is mocked and the modal renders on its own.
 vi.mock("../data/queries.js", () => ({
   useDecksQuery: () => ({
-    data: { baum: [], mary: [], pascal: [], wewy: [] },
+    data: { baum: [], mary: [], pascal: [], wewy: [], lena: [] },
     isLoading: false,
     isError: false,
   }),
@@ -39,6 +39,19 @@ function enterInput(getByText) {
 }
 
 describe("NewGameModal dirty-check", () => {
+  it("allows a fifth player to be seated", () => {
+    const { getAllByRole, getAllByText } = setup();
+    const playerSelect = getAllByRole("combobox").find(
+      select => select.querySelector('option[value="lena"]')
+    );
+
+    expect(playerSelect).toBeDefined();
+    fireEvent.change(playerSelect, { target: { value: "lena" } });
+
+    expect(getAllByText("Lena")).toHaveLength(1);
+    expect(getAllByRole("button", { name: /entfernen$/ })).toHaveLength(5);
+  });
+
   it("closes on a backdrop tap while untouched", () => {
     const { onClose, overlay } = setup();
     fireEvent.click(overlay);

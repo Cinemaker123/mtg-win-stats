@@ -52,7 +52,7 @@ function sameDeckMap(a, b) {
 }
 
 /**
- * Modal for entering a game (2x2 player grid) — create and edit mode.
+ * Modal for entering a game (five-seat player grid) — create and edit mode.
  * Tap a player cell to crown the winner (player-colored border + 👑).
  * Participants can be removed (✕, down to 2) and re-added via empty slots.
  * Decks are picked per player; "＋ Neues Deck" quick-adds to the registry.

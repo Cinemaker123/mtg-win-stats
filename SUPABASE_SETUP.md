@@ -107,7 +107,7 @@ create table public.games (
   created_at timestamptz not null default now()
 );
 
--- 2) Teilnehmer: eine Zeile pro Spieler pro Spiel (2-4 pro Spiel)
+-- 2) Teilnehmer: eine Zeile pro Spieler pro Spiel (2-5 pro Spiel)
 create table public.game_participants (
   id         uuid primary key default gen_random_uuid(),
   game_id    uuid not null references public.games(id) on delete cascade,
