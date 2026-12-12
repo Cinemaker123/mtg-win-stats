@@ -7,7 +7,7 @@ import { render, fireEvent, cleanup } from "@testing-library/react";
 // so the data layer is mocked and the modal renders on its own.
 vi.mock("../data/queries.js", () => ({
   useDecksQuery: () => ({
-    data: { baum: [], mary: [], pascal: [], wewy: [] },
+    data: { baum: [], mary: [], pascal: [], wewy: [], gast: [] },
     isLoading: false,
     isError: false,
   }),
@@ -72,5 +72,15 @@ describe("NewGameModal dirty-check", () => {
     expect(starter.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(overlay);
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("NewGameModal participant seats", () => {
+  it("always offers a free seat for another player", () => {
+    const { getByText } = setup();
+    // Create mode opens with the full pod (4) already seated. The fifth seat
+    // must still exist so a guest can be added without removing anyone.
+    expect(getByText("＋ Neuer Spieler")).toBeTruthy();
+    expect(getByText("Gast")).toBeTruthy();
   });
 });

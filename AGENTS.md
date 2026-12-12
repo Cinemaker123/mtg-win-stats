@@ -177,7 +177,7 @@ work. An invalid hash normalizes to `#/`.
       isStarter: boolean  // at most one starting player per game; legacy
                            // and unrecorded games carry false
     }
-  ]                  // 2-4 participants
+  ]                  // 2-8 participants
 }
 ```
 

@@ -359,10 +359,11 @@ describe("useRealtimeSync cache invalidation", () => {
 });
 
 describe("pod size bounds", () => {
-  it("allows between two and four participants", () => {
+  it("allows at least two participants and fits a fifth player", () => {
     expect(MIN_PARTICIPANTS).toBe(2);
-    // The modal's 2x2 grid depends on this; raising it breaks the layout.
-    expect(MAX_PARTICIPANTS).toBe(4);
+    // The grid grows on demand, so a fifth (or sixth) player must fit without
+    // freeing a slot first.
+    expect(MAX_PARTICIPANTS).toBeGreaterThanOrEqual(5);
   });
 });
 

@@ -139,10 +139,10 @@ export function minStreakGames(type) {
 // game, and the new-game modal blocks saving below it.
 export const MIN_PARTICIPANTS = 2;
 
-// Largest pod a recorded game can have. The new-game modal lays participants
-// out in a fixed 2x2 grid, so a fifth would break the layout — the cap is why
-// adding a non-pod player means freeing a slot first.
-export const MAX_PARTICIPANTS = 4;
+// Largest pod a recorded game can have. The modal grows its 2-column grid one
+// seat at a time, so this is only a sanity bound, not a layout constraint: a
+// fifth (or sixth) player can always be added without freeing a slot first.
+export const MAX_PARTICIPANTS = 8;
 
 // Games a deck needs before the scatter plot treats its win rate as
 // meaningful (the "bewährt" zone). Deliberately stricter than
