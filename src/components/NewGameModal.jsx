@@ -229,9 +229,6 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
     <div className={styles.overlay} onClick={closeIfUntouched}>
       <div className={styles.modal} onClick={e => e.stopPropagation()}>
         <div className={styles.title}>{editGame ? "Spiel bearbeiten" : "Neues Spiel"}</div>
-        <div className={styles.hint}>
-          Tippe ein Feld für den Gewinner 👑 · „Start“ markiert den Startspieler 🎲
-        </div>
 
         {(error || decksError) && (
           <div className={styles.error}>{error || decksError}</div>
@@ -300,10 +297,10 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
                         removeParticipant(player);
                       }}
                     >✕</button>
-                    {isWinner && <span className={styles.crown}>👑</span>}
 
                     <div className={styles.playerRow}>
                       <PlayerAvatar player={player} className={styles.avatar} />
+                      {isWinner && <span className={styles.crown}>👑</span>}
                       <span className={styles.playerName}>{capitalize(player)}</span>
                       <button
                         type="button"
@@ -315,7 +312,7 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
                           e.stopPropagation();
                           setStarter(s => (s === player ? null : player));
                         }}
-                      >🎲 Start</button>
+                      >🎲</button>
                     </div>
 
                     {addingDeckFor === player ? (
