@@ -113,11 +113,15 @@ create table public.game_participants (
   game_id    uuid not null references public.games(id) on delete cascade,
   player     text not null,
   deck       text not null,
-  is_winner  boolean not null default false
+  is_winner  boolean not null default false,
+  is_starter boolean not null default false  -- Startspieler (optional)
 );
 
 create index game_participants_game_id_idx on public.game_participants (game_id);
 create index game_participants_player_idx  on public.game_participants (player);
+-- Höchstens ein Startspieler pro Spiel; 0 ist für Altdaten erlaubt.
+create unique index game_participants_one_starter_idx
+  on public.game_participants (game_id) where is_starter;
 
 -- 3) RLS: wie bei der decks-Tabelle (kein Auth → alles erlauben)
 alter table public.games disable row level security;
@@ -191,6 +195,25 @@ Database → API → "Reload schema"), damit der `decks(name)`-Embed in
 `getGames()` sofort funktioniert, statt auf den automatischen Reload zu
 warten.
 
+## Startspieler: `game_participants.is_starter`
+
+Wer das Spiel begonnen hat, steht als boolesche Spalte auf der Teilnehmerzeile
+— genau wie `is_winner`. Ein Spiel hat höchstens einen Startspieler; Altdaten
+und Spiele ohne Angabe haben keinen (`false`). Der Teilindex macht „höchstens
+einer" zur Datenbank-Invariante, statt sich auf den Client zu verlassen.
+
+Für eine **bestehende** Datenbank einmal im **SQL Editor** ausführen (danach
+die beiden Funktionen im nächsten Abschnitt neu ausführen):
+
+```sql
+alter table public.game_participants
+  add column if not exists is_starter boolean not null default false;
+
+create unique index if not exists game_participants_one_starter_idx
+  on public.game_participants (game_id)
+  where is_starter;
+```
+
 ## Atomare Spiel-Writes: `save_game` / `update_game`
 
 Ein Spiel besteht aus einer `games`-Zeile plus mehreren
@@ -213,14 +236,15 @@ begin
   values (coalesce(p_played_at, now()))
   returning id into v_game_id;
 
-  insert into public.game_participants (game_id, player, player_id, deck, deck_id, is_winner)
+  insert into public.game_participants (game_id, player, player_id, deck, deck_id, is_winner, is_starter)
   select
     v_game_id,
     e->>'player',
     (select id from public.players where slug = e->>'player'),
     e->>'deck',
     nullif(e->>'deckId', '')::uuid,
-    coalesce((e->>'isWinner')::boolean, false)
+    coalesce((e->>'isWinner')::boolean, false),
+    coalesce((e->>'isStarter')::boolean, false)
   from jsonb_array_elements(p_participants) as e;
 
   return v_game_id;
@@ -235,21 +259,22 @@ begin
   update public.games set played_at = p_played_at where id = p_id;
   delete from public.game_participants where game_id = p_id;
 
-  insert into public.game_participants (game_id, player, player_id, deck, deck_id, is_winner)
+  insert into public.game_participants (game_id, player, player_id, deck, deck_id, is_winner, is_starter)
   select
     p_id,
     e->>'player',
     (select id from public.players where slug = e->>'player'),
     e->>'deck',
     nullif(e->>'deckId', '')::uuid,
-    coalesce((e->>'isWinner')::boolean, false)
+    coalesce((e->>'isWinner')::boolean, false),
+    coalesce((e->>'isStarter')::boolean, false)
   from jsonb_array_elements(p_participants) as e;
 end;
 $$;
 ```
 
 `p_participants` ist das JSON-Array, das der New-Game-Modal baut:
-`[{ player, deck, deckId, isWinner }]`. `player_id` wird serverseitig über den
+`[{ player, deck, deckId, isWinner, isStarter }]`. `player_id` wird serverseitig über den
 Slug aufgelöst (unabhängig vom Client-Cache), `deck_id` kommt aus dem `deckId`,
 das der Client im AllDecks-Cache nachgeschlagen hat.
 

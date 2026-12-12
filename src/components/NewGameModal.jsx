@@ -23,7 +23,7 @@ function toLocalInputValue(iso) {
  * The form as it looks when the modal opens: every participant in create mode,
  * the recorded line-up in edit mode.
  * @param {Object|null} editGame - game being edited (null = create mode)
- * @returns {{participants: Array, deckByPlayer: Object, winner: string|null, playedAt: string}}
+ * @returns {{participants: Array, deckByPlayer: Object, winner: string|null, starter: string|null, playedAt: string}}
  */
 function initialFormState(editGame) {
   const entries = editGame ? editGame.participants : [];
@@ -36,6 +36,7 @@ function initialFormState(editGame) {
     ),
     deckByPlayer: Object.fromEntries(entries.map(p => [p.player, p.deck])),
     winner: entries.find(p => p.isWinner)?.player ?? null,
+    starter: entries.find(p => p.isStarter)?.player ?? null,
     playedAt: toLocalInputValue(editGame ? editGame.playedAt : new Date().toISOString()),
   };
 }
@@ -53,7 +54,8 @@ function sameDeckMap(a, b) {
 
 /**
  * Modal for entering a game (2x2 player grid) — create and edit mode.
- * Tap a player cell to crown the winner (player-colored border + 👑).
+ * Tap a player cell to crown the winner (player-colored border + 👑); the
+ * small "Start" chip marks the starting player independently of the winner.
  * Participants can be removed (✕, down to 2) and re-added via empty slots.
  * Decks are picked per player; "＋ Neues Deck" quick-adds to the registry.
  * @param {Object} props
@@ -73,6 +75,7 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
   const [participants, setParticipants] = useState(initial.participants);
   const [deckByPlayer, setDeckByPlayer] = useState(initial.deckByPlayer);
   const [winner, setWinner] = useState(initial.winner);
+  const [starter, setStarter] = useState(initial.starter);
   const [playedAt, setPlayedAt] = useState(initial.playedAt);
   const [addingDeckFor, setAddingDeckFor] = useState(null);
   const [newDeckName, setNewDeckName] = useState("");
@@ -98,6 +101,7 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
     addingDeckFor !== null ||
     newDeckName !== "" ||
     winner !== initial.winner ||
+    starter !== initial.starter ||
     playedAt !== initial.playedAt ||
     participants.some((p, i) => p !== initial.participants[i]) ||
     !sameDeckMap(deckByPlayer, initial.deckByPlayer);
@@ -124,6 +128,7 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
       return next;
     });
     setWinner(w => (w === player ? null : w));
+    setStarter(s => (s === player ? null : s));
   };
 
   // Seat a player in a specific cell — the ＋ Spieler select fills its own
@@ -201,6 +206,7 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
           deck: deckName,
           deckId,
           isWinner: p === winner,
+          isStarter: p === starter,
         };
       }),
     };
@@ -223,7 +229,9 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
     <div className={styles.overlay} onClick={closeIfUntouched}>
       <div className={styles.modal} onClick={e => e.stopPropagation()}>
         <div className={styles.title}>{editGame ? "Spiel bearbeiten" : "Neues Spiel"}</div>
-        <div className={styles.hint}>Tippe ein Feld, um den Gewinner zu wählen 👑</div>
+        <div className={styles.hint}>
+          Tippe ein Feld für den Gewinner 👑 · „Start“ markiert den Startspieler 🎲
+        </div>
 
         {(error || decksError) && (
           <div className={styles.error}>{error || decksError}</div>
@@ -269,6 +277,7 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
                   );
                 }
                 const isWinner = winner === player;
+                const isStarter = starter === player;
                 const decks = [...(decksByPlayer[player] || [])].sort(
                   (a, b) => (b.wins + b.losses) - (a.wins + a.losses)
                 );
@@ -296,6 +305,17 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
                     <div className={styles.playerRow}>
                       <PlayerAvatar player={player} className={styles.avatar} />
                       <span className={styles.playerName}>{capitalize(player)}</span>
+                      <button
+                        type="button"
+                        className={`${styles.startBtn} ${isStarter ? styles.startBtnActive : ""}`}
+                        title="Startspieler"
+                        aria-label={`${capitalize(player)} als Startspieler`}
+                        aria-pressed={isStarter}
+                        onClick={e => {
+                          e.stopPropagation();
+                          setStarter(s => (s === player ? null : player));
+                        }}
+                      >🎲 Start</button>
                     </div>
 
                     {addingDeckFor === player ? (
@@ -369,6 +389,7 @@ NewGameModal.propTypes = {
       player: PropTypes.string.isRequired,
       deck: PropTypes.string.isRequired,
       isWinner: PropTypes.bool.isRequired,
+      isStarter: PropTypes.bool,
     })).isRequired,
   }),
   onClose: PropTypes.func.isRequired,

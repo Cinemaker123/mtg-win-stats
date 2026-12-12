@@ -75,7 +75,7 @@ describe("missing credentials", () => {
 describe("atomic game writes", () => {
   it("addGame goes through the save_game RPC and returns the new id", async () => {
     h.state.rpcResults.save_game = { data: "game-1", error: null };
-    const participants = [{ player: "baum", deck: "Zombies", deckId: "d1", isWinner: true }];
+    const participants = [{ player: "baum", deck: "Zombies", deckId: "d1", isWinner: true, isStarter: true }];
 
     const id = await mod.addGame({ playedAt: "2026-01-02T00:00:00.000Z", participants });
 
@@ -159,9 +159,9 @@ describe("getGames", () => {
           played_at: "2026-05-01T00:00:00Z",
           game_participants: [
             // deck_id still points at a registry row -> live name wins over the snapshot
-            { player: "baum", deck: "Old Name", is_winner: true, decks: { name: "Renamed" } },
+            { player: "baum", deck: "Old Name", is_winner: true, is_starter: true, decks: { name: "Renamed" } },
             // deck was deleted from the registry (decks -> null) -> snapshot text is used
-            { player: "mary", deck: "Frozen Snapshot", is_winner: false, decks: null },
+            { player: "mary", deck: "Frozen Snapshot", is_winner: false, is_starter: false, decks: null },
           ],
         },
       ],
@@ -175,8 +175,8 @@ describe("getGames", () => {
         id: "g1",
         playedAt: "2026-05-01T00:00:00Z",
         participants: [
-          { player: "baum", deck: "Renamed", isWinner: true },
-          { player: "mary", deck: "Frozen Snapshot", isWinner: false },
+          { player: "baum", deck: "Renamed", isWinner: true, isStarter: true },
+          { player: "mary", deck: "Frozen Snapshot", isWinner: false, isStarter: false },
         ],
       },
     ]);

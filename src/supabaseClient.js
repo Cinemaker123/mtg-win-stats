@@ -128,13 +128,13 @@ const GAMES_TABLE = 'games'
 
 /**
  * Fetch all games with their participants, newest first
- * @returns {Promise<Array>} - [{ id, playedAt, participants: [{ player, deck, isWinner }] }]
+ * @returns {Promise<Array>} - [{ id, playedAt, participants: [{ player, deck, isWinner, isStarter }] }]
  */
 export async function getGames() {
   const data = unwrap(
     await supabase
       .from(GAMES_TABLE)
-      .select('id, played_at, game_participants(player, deck, is_winner, decks(name))')
+      .select('id, played_at, game_participants(player, deck, is_winner, is_starter, decks(name))')
       .order('played_at', { ascending: false }),
     'Error fetching games'
   )
@@ -149,6 +149,7 @@ export async function getGames() {
       // deck was since deleted from the registry (deck_id -> null)
       deck: p.decks?.name ?? p.deck,
       isWinner: p.is_winner,
+      isStarter: p.is_starter,
     })),
   }))
 }
@@ -162,7 +163,7 @@ export async function getGames() {
  * `deckId` the caller looked up in the AllDecks cache.
  * @param {Object} game
  * @param {string} [game.playedAt] - ISO timestamp (defaults to now)
- * @param {Array} game.participants - [{ player, deck, deckId, isWinner }]
+ * @param {Array} game.participants - [{ player, deck, deckId, isWinner, isStarter }]
  * @returns {Promise<string>} - the new game's id
  */
 export async function addGame({ playedAt, participants }) {

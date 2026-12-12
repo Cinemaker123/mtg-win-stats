@@ -99,6 +99,11 @@ work. An invalid hash normalizes to `#/`.
   There is no client-side slug-to-id cache, so no stale cache can write a null
   `player_id` when another tab just added a player. The trigger SQL lives in
   SUPABASE_SETUP.md. Apply it once.
+- **Starting player is optional and at most one.** `game_participants.is_starter`
+  sits next to `is_winner` and rides through `save_game`/`update_game` as
+  `isStarter`. A partial unique index (`game_id where is_starter`) enforces the
+  limit in the database. Legacy games and games entered without a choice carry
+  `false`, so no backfill is needed and no stat depends on it.
 - **Realtime**: `useRealtimeSync` maps each table to the query keys it
   invalidates. A `decks` change invalidates **both** `["decks"]` and `["games"]`,
   because the games list shows the live deck name through its join, so a rename
@@ -168,7 +173,9 @@ work. An invalid hash normalizes to `#/`.
       deck: string,       // deck name — live via deck_id join when the
                            // deck still exists, else the frozen text
                            // snapshot from when the game was recorded
-      isWinner: boolean   // exactly one winner per game
+      isWinner: boolean,  // exactly one winner per game
+      isStarter: boolean  // at most one starting player per game; legacy
+                           // and unrecorded games carry false
     }
   ]                  // 2-4 participants
 }

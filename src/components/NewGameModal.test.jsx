@@ -64,4 +64,13 @@ describe("NewGameModal dirty-check", () => {
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it("treats marking a starting player as input", () => {
+    const { onClose, overlay, getAllByRole } = setup();
+    const starter = getAllByRole("button", { name: /als Startspieler/ })[0];
+    fireEvent.click(starter);
+    expect(starter.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(overlay);
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });
