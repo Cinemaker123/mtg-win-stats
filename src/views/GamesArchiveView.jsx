@@ -149,6 +149,7 @@ export function GamesArchiveView({ onBack, isDark, onToggleDark }) {
                           <div className={styles.participantInfo}>
                             <div className={styles.participantName}>
                               {p.isWinner && <span className={styles.crown}>👑</span>}
+                              {p.isStartingPlayer && <span className={styles.startingPlayerMark} aria-label="Startet zuerst">▶ Start</span>}
                               {capitalize(p.player)}
                             </div>
                             <div className={styles.participantDeck}>{p.deck}</div>

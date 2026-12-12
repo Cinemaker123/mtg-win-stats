@@ -7,7 +7,12 @@ import { render, fireEvent, cleanup } from "@testing-library/react";
 // so the data layer is mocked and the modal renders on its own.
 vi.mock("../data/queries.js", () => ({
   useDecksQuery: () => ({
-    data: { baum: [], mary: [], pascal: [], wewy: [], lena: [] },
+    data: Object.fromEntries(
+      ["baum", "mary", "pascal", "wewy", "lena"].map(player => [
+        player,
+        [{ id: `${player}-deck`, name: "Deck", wins: 0, losses: 0 }],
+      ])
+    ),
     isLoading: false,
     isError: false,
   }),
@@ -22,8 +27,12 @@ vi.mock("../supabaseClient.js", () => ({
 }));
 
 import { NewGameModal } from "./NewGameModal.jsx";
+import { addGame } from "../supabaseClient.js";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
 
 function setup() {
   const onClose = vi.fn();
@@ -76,5 +85,38 @@ describe("NewGameModal dirty-check", () => {
     enterInput(getByText);
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("requires a starting player before saving a new game", () => {
+    const { getAllByRole, getByRole, getByText } = setup();
+    getAllByRole("combobox")
+      .filter(select => select.querySelector('option[value="Deck"]'))
+      .forEach(select => fireEvent.change(select, { target: { value: "Deck" } }));
+    fireEvent.click(getByText("Baum"));
+
+    expect(getByRole("button", { name: "Spiel speichern" }).disabled).toBe(true);
+
+    fireEvent.click(getAllByRole("button", { name: "▶ Start" })[1]);
+    expect(getByRole("button", { name: "Spiel speichern" }).disabled).toBe(false);
+  });
+
+  it("saves the selected starting player with the game", async () => {
+    addGame.mockResolvedValue("game-1");
+    const { getAllByRole, getByRole, getByText } = setup();
+    getAllByRole("combobox")
+      .filter(select => select.querySelector('option[value="Deck"]'))
+      .forEach(select => fireEvent.change(select, { target: { value: "Deck" } }));
+    fireEvent.click(getByText("Baum"));
+    fireEvent.click(getAllByRole("button", { name: "▶ Start" })[1]);
+    fireEvent.click(getByRole("button", { name: "Spiel speichern" }));
+
+    await vi.waitFor(() => {
+      expect(addGame).toHaveBeenCalledWith(expect.objectContaining({
+        participants: expect.arrayContaining([
+          expect.objectContaining({ player: "mary", isStartingPlayer: true }),
+          expect.objectContaining({ player: "baum", isStartingPlayer: false }),
+        ]),
+      }));
+    });
   });
 });

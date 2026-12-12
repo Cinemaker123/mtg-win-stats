@@ -113,7 +113,8 @@ create table public.game_participants (
   game_id    uuid not null references public.games(id) on delete cascade,
   player     text not null,
   deck       text not null,
-  is_winner  boolean not null default false
+  is_winner  boolean not null default false,
+  is_starting_player boolean not null default false
 );
 
 create index game_participants_game_id_idx on public.game_participants (game_id);
@@ -165,6 +166,13 @@ alter table public.decks             add column player_id uuid references public
 alter table public.game_participants add column player_id uuid references public.players(id);
 alter table public.game_participants add column deck_id   uuid references public.decks(id) on delete set null;
 
+-- 2b) Record the participant who took the first turn. Existing rows default
+-- to false; games without known first-turn information remain unassigned.
+alter table public.game_participants
+  add column if not exists is_starting_player boolean not null default false;
+create unique index if not exists game_participants_one_starter_per_game_idx
+  on public.game_participants (game_id) where is_starting_player;
+
 -- 3) Backfill anhand der bestehenden Textspalten
 update public.decks d set player_id = p.id
   from public.players p where p.slug = d.player;
@@ -213,14 +221,16 @@ begin
   values (coalesce(p_played_at, now()))
   returning id into v_game_id;
 
-  insert into public.game_participants (game_id, player, player_id, deck, deck_id, is_winner)
+  insert into public.game_participants
+    (game_id, player, player_id, deck, deck_id, is_winner, is_starting_player)
   select
     v_game_id,
     e->>'player',
     (select id from public.players where slug = e->>'player'),
     e->>'deck',
     nullif(e->>'deckId', '')::uuid,
-    coalesce((e->>'isWinner')::boolean, false)
+    coalesce((e->>'isWinner')::boolean, false),
+    coalesce((e->>'isStartingPlayer')::boolean, false)
   from jsonb_array_elements(p_participants) as e;
 
   return v_game_id;
@@ -235,21 +245,26 @@ begin
   update public.games set played_at = p_played_at where id = p_id;
   delete from public.game_participants where game_id = p_id;
 
-  insert into public.game_participants (game_id, player, player_id, deck, deck_id, is_winner)
+  insert into public.game_participants
+    (game_id, player, player_id, deck, deck_id, is_winner, is_starting_player)
   select
     p_id,
     e->>'player',
     (select id from public.players where slug = e->>'player'),
     e->>'deck',
     nullif(e->>'deckId', '')::uuid,
-    coalesce((e->>'isWinner')::boolean, false)
+    coalesce((e->>'isWinner')::boolean, false),
+    coalesce((e->>'isStartingPlayer')::boolean, false)
   from jsonb_array_elements(p_participants) as e;
 end;
 $$;
 ```
 
 `p_participants` ist das JSON-Array, das der New-Game-Modal baut:
-`[{ player, deck, deckId, isWinner }]`. `player_id` wird serverseitig über den
+`[{ player, deck, deckId, isWinner, isStartingPlayer }]`. Neue Spiele müssen
+genau einen Startspieler auswählen; ältere Spiele bleiben ohne Zuordnung,
+bis der erste Spieler bekannt ist. Ein eindeutiger partieller Index verhindert
+mehrere Startspieler pro Spiel. `player_id` wird serverseitig über den
 Slug aufgelöst (unabhängig vom Client-Cache), `deck_id` kommt aus dem `deckId`,
 das der Client im AllDecks-Cache nachgeschlagen hat.
 

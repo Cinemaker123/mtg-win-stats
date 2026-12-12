@@ -168,11 +168,16 @@ work. An invalid hash normalizes to `#/`.
       deck: string,       // deck name — live via deck_id join when the
                            // deck still exists, else the frozen text
                            // snapshot from when the game was recorded
-      isWinner: boolean   // exactly one winner per game
+      isWinner: boolean, // exactly one winner per game
+      isStartingPlayer: boolean // the participant who took the first turn
     }
   ]                  // 2-5 participants
 }
 ```
+
+New games require one starting player. Historical games can remain unassigned;
+the archive marks the starting player when known. The database's partial unique
+index prevents more than one starting player per game.
 
 
 ## 4-Player Pod Win Rate Context

@@ -89,7 +89,8 @@ Security hardening is documented in `auth.md`.
    - A D20 triple-click easter egg (ignored on interactive elements)
 
 2. **New Game Modal**
-   - A five-seat grid of players. Tap a cell to crown the winner (border + 👑).
+   - A five-seat grid of players. Tap a cell to crown the winner (border + 👑)
+     and mark who took the first turn. New games require a starting player.
    - A deck select per player (sorted by games played)
    - "＋ Neues Deck" quick-add writes to the deck registry
    - You can remove a participant (✕, minimum `MIN_PARTICIPANTS`) and add them
@@ -106,7 +107,8 @@ Security hardening is documented in `auth.md`.
 
 3. **Games Archive (`#/games`)**
    - All games grouped by day (Heute/Gestern/date), newest first
-   - The winner shows first with 👑. Tap a card to edit it.
+   - The winner shows first with 👑, and the starting player is marked. Tap a
+     card to edit it.
    - Delete with a 5 s undo toast (re-insert)
    - Live updates through Supabase Realtime
 

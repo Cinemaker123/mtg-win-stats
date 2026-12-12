@@ -102,6 +102,15 @@
   font-size: 12px;
 }
 
+.startingPlayerMark {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--color-btn-neutral-bg);
+  color: var(--color-accent-primary);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
 .participantDeck {
   font-size: 11px;
   color: var(--color-text-muted);
