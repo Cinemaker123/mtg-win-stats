@@ -16,6 +16,29 @@
   grid-column: 1 / -1;
 }
 
+/* Clickable card: restore the box the <button> resets away, then hint at the
+   detail view on hover/focus. */
+.clickable {
+  width: 100%;
+  appearance: none;
+  border: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: box-shadow var(--transition-fast);
+}
+
+.clickable:hover {
+  box-shadow: var(--shadow-lg);
+}
+
+.clickable:focus-visible {
+  outline: 2px solid var(--card-accent);
+  outline-offset: 2px;
+}
+
 .accentBar {
   background: var(--card-accent);
   position: absolute;

@@ -345,3 +345,34 @@ export function getLastPlayed(games, player) {
   const [latest] = playerGameHistory(games, player);
   return latest ? { deck: latest.deck, playedAt: latest.playedAt } : null;
 }
+
+/**
+ * How often each pod player started a game. The starting player is optional,
+ * so games without one contribute nothing. Only the pod is counted: an added
+ * player's starts would otherwise make the share line change length.
+ * Shares are normalised over recorded pod starts, not games.length, so they
+ * always fill one line. Entries sort by count descending; ties keep pod order.
+ * @param {Array} games - all recorded games
+ * @returns {{entries: Array<{player: string, count: number, share: number}>, total: number}}
+ *   entries always hold every pod player, zero-filled
+ */
+export function starterStats(games) {
+  const counts = Object.fromEntries(PLAYERS.map(player => [player, 0]));
+  for (const game of games) {
+    const starter = (game.participants || [])
+      .find(p => p.isStarter && PLAYERS.includes(p.player));
+    if (starter) counts[starter.player]++;
+  }
+
+  const total = PLAYERS.reduce((sum, player) => sum + counts[player], 0);
+  const entries = PLAYERS
+    .map((player, order) => ({ player, order, count: counts[player] }))
+    .sort((a, b) => b.count - a.count || a.order - b.order)
+    .map(({ player, count }) => ({
+      player,
+      count,
+      share: total === 0 ? 0 : count / total,
+    }));
+
+  return { entries, total };
+}

@@ -10,6 +10,7 @@ import {
   getCurrentStreak,
   getLastPlayed,
   streakDisplay,
+  starterStats,
   MIN_STREAK_GAMES,
   MIN_PARTICIPANTS,
   MAX_PARTICIPANTS,
@@ -276,6 +277,58 @@ describe("getLastPlayed", () => {
     ];
     expect(getLastPlayed(games, "pascal"))
       .toEqual({ deck: "Daleks", playedAt: "2026-07-24T18:00:00Z" });
+  });
+});
+
+describe("starterStats", () => {
+  // A game whose starter is `starter` (null = nobody recorded one).
+  const starterGame = (starter, players = PLAYERS) => ({
+    id: `${starter}-${players.join("-")}`,
+    playedAt: "2026-07-23T18:00:00Z",
+    participants: players.map(player => ({
+      player,
+      deck: "Deck",
+      isWinner: false,
+      isStarter: player === starter,
+    })),
+  });
+
+  it("zero-fills every pod player when there are no games", () => {
+    const { entries, total } = starterStats([]);
+    expect(total).toBe(0);
+    expect(entries.map(e => e.player)).toEqual(PLAYERS);
+    expect(entries.every(e => e.count === 0 && e.share === 0)).toBe(true);
+  });
+
+  it("counts starts and normalises shares over recorded starts", () => {
+    const games = [
+      starterGame("baum"),
+      starterGame("baum"),
+      starterGame("mary"),
+      starterGame("pascal"),
+      starterGame(null), // optional: a game without a recorded starter
+    ];
+    const { entries, total } = starterStats(games);
+
+    expect(total).toBe(4);
+    expect(entries.map(e => [e.player, e.count, e.share])).toEqual([
+      ["baum", 2, 0.5],
+      // Equal counts keep pod order.
+      ["mary", 1, 0.25],
+      ["pascal", 1, 0.25],
+      ["wewy", 0, 0],
+    ]);
+    expect(entries.reduce((s, e) => s + e.share, 0)).toBe(1);
+  });
+
+  it("ignores a starter who is not in the pod", () => {
+    const games = [
+      starterGame("gast", [...PLAYERS, "gast"]),
+      starterGame(null),
+    ];
+    const { entries, total } = starterStats(games);
+    expect(total).toBe(0);
+    expect(entries.every(e => e.count === 0)).toBe(true);
   });
 });
 

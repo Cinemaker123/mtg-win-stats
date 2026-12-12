@@ -136,6 +136,10 @@ Security hardening is documented in `auth.md`.
      highest per-player total (wins + losses), not `games.length`. A legacy
      pre-Data-Model-v2 game survives only as a frozen counter on `decks`, with
      no row in `games`. As a result, `games.length` alone would undercount.
+   - "Startspieler": a clickable card naming who started most often, opening a
+     modal with one 100%-wide line split into the pod's four colours plus a
+     count-and-share legend. Shares normalise over recorded pod starts only, so
+     a game without a starter (or a non-pod starter) never shortens the line.
    - "Serie": the longest active win streak and the longest active loss streak
      pod-wide, shown as separate cards. A win streak shows from 2 games; a loss
      streak needs 4, because a 2-3 game losing run is common in a 4-player pod
