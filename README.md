@@ -89,11 +89,12 @@ Security hardening is documented in `auth.md`.
    - A D20 triple-click easter egg (ignored on interactive elements)
 
 2. **New Game Modal**
-   - A five-seat grid of players. Tap a cell to crown the winner (border + 👑).
+   - A 2-column grid of players. Tap a cell to crown the winner (border + 👑).
    - A deck select per player (sorted by games played)
    - "＋ Neues Deck" quick-add writes to the deck registry
-   - You can remove a participant (✕, minimum `MIN_PARTICIPANTS`) and add them
-     again through an empty slot
+   - You can remove a participant (✕, minimum `MIN_PARTICIPANTS`). A free seat
+     is always available (up to `MAX_PARTICIPANTS`), so a fifth player can join
+     without freeing a slot first
    - "＋ Neuer Spieler" in an empty seat adds a brand-new player (`AddPlayer` →
      `players` table). They can play at once but stay out of the pod stats (see
      Data Layer → Added players).
@@ -135,6 +136,10 @@ Security hardening is documented in `auth.md`.
      highest per-player total (wins + losses), not `games.length`. A legacy
      pre-Data-Model-v2 game survives only as a frozen counter on `decks`, with
      no row in `games`. As a result, `games.length` alone would undercount.
+   - "Startspieler": directly under "Spiele insgesamt", one 100%-wide line
+     split into the pod's four colours, with each player's name set into their
+     segment. Shares normalise over recorded pod starts only, so a game without
+     a starter (or a non-pod starter) never shortens the line.
    - "Serie": the longest active win streak and the longest active loss streak
      pod-wide, shown as separate cards. A win streak shows from 2 games; a loss
      streak needs 4, because a 2-3 game losing run is common in a 4-player pod

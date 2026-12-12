@@ -34,6 +34,11 @@
   gap: 10px;
 }
 
+/* The starter split sits directly under the "Spiele insgesamt" card. */
+.starterShare {
+  margin-top: 10px;
+}
+
 .card {
   background: var(--color-surface);
   border-radius: var(--radius-lg);

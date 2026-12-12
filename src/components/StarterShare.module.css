@@ -1,0 +1,58 @@
+.wrap {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: 12px 16px 14px;
+  box-shadow: var(--shadow-md);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--color-text);
+  margin-bottom: 8px;
+}
+
+/* One line, always exactly 100% wide. Each segment grows by its share, so
+   rounding can never leave a gap at the end. */
+.bar {
+  display: flex;
+  width: 100%;
+  height: 22px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--color-border-strong);
+}
+
+/* Colour, including the name's on-accent text colour, comes from the
+   data-player rules in theme.css */
+.segment {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--player-accent);
+  color: var(--player-on-accent);
+}
+
+.segmentName {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.empty {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}

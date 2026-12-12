@@ -33,7 +33,7 @@ Completed in 2026-07 (Data Model v2):
 |-------|---------|
 | **Schema** | `games` + `game_participants` tables (SQL in SUPABASE_SETUP.md); `decks.wins/losses` frozen as legacy baseline |
 | **Data layer** | Game CRUD in `supabaseClient.js`, `useGames` hook with realtime, `combineDeckStats` merge util, `addDeckToRegistry` quick-add |
-| **Game entry** | `NewGameModal`: five-seat player grid, tap-to-crown winner, deck selects, participant remove/re-add, quick-add deck, edit mode with date |
+| **Game entry** | `NewGameModal`: 2-column player grid with one free seat, tap-to-crown winner, deck selects, participant remove/re-add, quick-add deck, edit mode with date |
 | **Archive** | `GamesArchiveView` at `#/games`: day grouping, edit, delete with 5s undo (re-insert) |
 | **Deprecation** | Read-only deck bars (no +/- controls), single-deck add replaces bulk import, `updateDeck` removed, name-based `deleteDeckByName`, `Btn.jsx` deleted |
 
@@ -152,3 +152,11 @@ structural change is on the deck-write path.
 | **Modal tests** | `NewGameModal.test.jsx` covers the dirty-check (backdrop and Escape, touched and untouched) with Testing Library + jsdom. |
 | **Docs** | AGENTS.md notes pod-only dashboards and the deliberate client-side compute bound. `stats.js` marks its StatCard view-models as presentation, not math. README points to AGENTS.md for the modal-dirtiness rule instead of restating it. |
 | **Test home** | The `useRealtimeSync` cache test moved out of the theme-palette block into its own describe. |
+
+Completed in 2026-12 (starting player, branch `feat/starting-player`):
+
+| Phase | Changes |
+|-------|---------|
+| **Game entry** | Optional `is_starter` on `game_participants`, marked with a dice toggle in the new-game modal and shown in the archive. A partial unique index allows at most one starter per game; legacy games carry `false`. |
+| **Seating** | The 2-column grid derives one free seat while under the cap, so a fifth (up to eight) player can join without freeing a slot first. |
+| **Global Stats** | A "Startspieler" line under "Spiele insgesamt" splits into the pod's four colours, with each player's name set into their segment. `starterStats()` normalises over recorded pod starts only, so optional and non-pod starters never shorten the line. |

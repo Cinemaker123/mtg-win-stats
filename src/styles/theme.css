@@ -34,6 +34,11 @@
   --accent-info: #667eea;
   --accent-activity: #b0399e;
 
+  /* Text that sits on a solid player accent. White clears every pod colour
+     except the gold, whose data-player rule flips to black. */
+  --color-on-accent: #ffffff;
+  --color-on-accent-strong: #000000;
+
   /* Accent Colors */
   --color-accent-primary: #3f5fc9;
   --color-accent-secondary: var(--tier-legendary);
@@ -147,7 +152,7 @@ body {
 
 /* ---------------------------------------------------------------------------
  * Player palette. A component sets data-player and reads --player-accent /
- * --player-gradient.
+ * --player-gradient / --player-on-accent.
  *
  * The bare rule is the fallback for anyone added through "Neuer Spieler".
  * They appear in the games archive but not in any statistic, so a distinct
@@ -158,6 +163,7 @@ body {
 [data-player] {
   --player-accent: #6f6658;
   --player-gradient: linear-gradient(135deg, #6f6658, #948a79);
+  --player-on-accent: var(--color-on-accent);
 }
 [data-player="baum"] {
   --player-accent: #1f9670;
@@ -174,4 +180,6 @@ body {
 [data-player="wewy"] {
   --player-accent: #d9a521;
   --player-gradient: linear-gradient(135deg, #d9a521, #e8c34a);
+  /* Gold is light enough that white text loses contrast. */
+  --player-on-accent: var(--color-on-accent-strong);
 }

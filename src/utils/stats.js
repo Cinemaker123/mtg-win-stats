@@ -139,10 +139,10 @@ export function minStreakGames(type) {
 // game, and the new-game modal blocks saving below it.
 export const MIN_PARTICIPANTS = 2;
 
-// Largest pod a recorded game can have. The new-game modal lays participants
-// out in a fixed five-seat grid, so a sixth player requires freeing a slot
-// before another one can be selected.
-export const MAX_PARTICIPANTS = 5;
+// Largest pod a recorded game can have. The modal grows its 2-column grid one
+// seat at a time, so this is only a sanity bound, not a layout constraint: a
+// fifth (or sixth) player can always be added without freeing a slot first.
+export const MAX_PARTICIPANTS = 8;
 
 // Games a deck needs before the scatter plot treats its win rate as
 // meaningful (the "bewährt" zone). Deliberately stricter than
@@ -344,4 +344,35 @@ export function getCurrentStreak(games, player) {
 export function getLastPlayed(games, player) {
   const [latest] = playerGameHistory(games, player);
   return latest ? { deck: latest.deck, playedAt: latest.playedAt } : null;
+}
+
+/**
+ * How often each pod player started a game. The starting player is optional,
+ * so games without one contribute nothing. Only the pod is counted: an added
+ * player's starts would otherwise make the share line change length.
+ * Shares are normalised over recorded pod starts, not games.length, so they
+ * always fill one line. Entries sort by count descending; ties keep pod order.
+ * @param {Array} games - all recorded games
+ * @returns {{entries: Array<{player: string, count: number, share: number}>, total: number}}
+ *   entries always hold every pod player, zero-filled
+ */
+export function starterStats(games) {
+  const counts = Object.fromEntries(PLAYERS.map(player => [player, 0]));
+  for (const game of games) {
+    const starter = (game.participants || [])
+      .find(p => p.isStarter && PLAYERS.includes(p.player));
+    if (starter) counts[starter.player]++;
+  }
+
+  const total = PLAYERS.reduce((sum, player) => sum + counts[player], 0);
+  const entries = PLAYERS
+    .map((player, order) => ({ player, order, count: counts[player] }))
+    .sort((a, b) => b.count - a.count || a.order - b.order)
+    .map(({ player, count }) => ({
+      player,
+      count,
+      share: total === 0 ? 0 : count / total,
+    }));
+
+  return { entries, total };
 }

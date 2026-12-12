@@ -12,9 +12,10 @@ import { StatCard } from "../components/StatCard.jsx";
 import { StatRow } from "../components/StatRow.jsx";
 import { PlayerStrengthChart } from "../components/PlayerStrengthChart.jsx";
 import { DeckScatter } from "../components/DeckScatter.jsx";
+import { StarterShare } from "../components/StarterShare.jsx";
 
 // Utils
-import { getWinRateTier, adjustedWinRate, combineDeckStats, winRate, getCurrentStreak, streakDisplay, capitalize, formatPct, MIN_GAMES_FOR_BEST_DECK, minStreakGames, POD_BASELINE_WR, PLAYERS } from "../utils/stats.js";
+import { getWinRateTier, adjustedWinRate, combineDeckStats, winRate, getCurrentStreak, streakDisplay, starterStats, capitalize, formatPct, MIN_GAMES_FOR_BEST_DECK, minStreakGames, POD_BASELINE_WR, PLAYERS } from "../utils/stats.js";
 
 // Styles
 import styles from "./GlobalStatsView.module.css";
@@ -119,6 +120,7 @@ export function GlobalStatsView({ onBack, isDark, onToggleDark }) {
       topLossStreak: topStreak("loss"),
       bestDeck,
       mostPlayed,
+      starters: starterStats(games),
       // All played decks, sorted by Bayesian-adjusted win rate
       allDecks,
     };
@@ -174,7 +176,7 @@ export function GlobalStatsView({ onBack, isDark, onToggleDark }) {
           </div>
         ) : (
           <>
-            {/* Spiele insgesamt — full width */}
+            {/* Spiele insgesamt, with the starter split directly beneath */}
             <div className={styles.section}>
               <div className={styles.statsGrid}>
                 <StatCard
@@ -186,6 +188,11 @@ export function GlobalStatsView({ onBack, isDark, onToggleDark }) {
                   wide
                 />
               </div>
+              <StarterShare
+                entries={stats.starters.entries}
+                total={stats.starters.total}
+                className={styles.starterShare}
+              />
             </div>
 
             {/* Player strength: adjusted win rate ranking (no headline) */}

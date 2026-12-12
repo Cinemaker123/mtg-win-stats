@@ -98,7 +98,8 @@
   gap: 4px;
 }
 
-.crown {
+.crown,
+.starter {
   font-size: 12px;
 }
 
