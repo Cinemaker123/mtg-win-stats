@@ -12,7 +12,7 @@ import { StatCard } from "../components/StatCard.jsx";
 import { StatRow } from "../components/StatRow.jsx";
 import { PlayerStrengthChart } from "../components/PlayerStrengthChart.jsx";
 import { DeckScatter } from "../components/DeckScatter.jsx";
-import { StarterShareModal } from "../components/StarterShareModal.jsx";
+import { StarterShare } from "../components/StarterShare.jsx";
 
 // Utils
 import { getWinRateTier, adjustedWinRate, combineDeckStats, winRate, getCurrentStreak, streakDisplay, starterStats, capitalize, formatPct, MIN_GAMES_FOR_BEST_DECK, minStreakGames, POD_BASELINE_WR, PLAYERS } from "../utils/stats.js";
@@ -135,10 +135,8 @@ export function GlobalStatsView({ onBack, isDark, onToggleDark }) {
   const bestNameRef = useRef(null);
   const mostNameRef = useRef(null);
   const [deckCardsWide, setDeckCardsWide] = useState(false);
-  const [starterModalOpen, setStarterModalOpen] = useState(false);
   const bestName = stats.bestDeck ? stats.bestDeck.name : "-";
   const mostName = stats.mostPlayed ? stats.mostPlayed.name : "-";
-  const topStarter = stats.starters.entries[0];
   useLayoutEffect(() => {
     const els = [bestNameRef.current, mostNameRef.current].filter(Boolean);
     if (!els.length) return undefined;
@@ -178,7 +176,7 @@ export function GlobalStatsView({ onBack, isDark, onToggleDark }) {
           </div>
         ) : (
           <>
-            {/* Spiele insgesamt — full width */}
+            {/* Spiele insgesamt, with the starter split directly beneath */}
             <div className={styles.section}>
               <div className={styles.statsGrid}>
                 <StatCard
@@ -189,20 +187,12 @@ export function GlobalStatsView({ onBack, isDark, onToggleDark }) {
                   icon="🎲"
                   wide
                 />
-                <StatCard
-                  label="Startspieler"
-                  value={stats.starters.total > 0 ? capitalize(topStarter.player) : "-"}
-                  sub={
-                    stats.starters.total > 0
-                      ? `${topStarter.count} von ${stats.starters.total} Starts · Antippen für Verteilung`
-                      : "Noch keine Startspieler"
-                  }
-                  accent="activity"
-                  icon="🏁"
-                  onClick={() => setStarterModalOpen(true)}
-                  wide
-                />
               </div>
+              <StarterShare
+                entries={stats.starters.entries}
+                total={stats.starters.total}
+                className={styles.starterShare}
+              />
             </div>
 
             {/* Player strength: adjusted win rate ranking (no headline) */}
@@ -325,14 +315,6 @@ export function GlobalStatsView({ onBack, isDark, onToggleDark }) {
                   })}
                 </div>
               </div>
-            )}
-
-            {starterModalOpen && (
-              <StarterShareModal
-                entries={stats.starters.entries}
-                total={stats.starters.total}
-                onClose={() => setStarterModalOpen(false)}
-              />
             )}
           </>
         )}

@@ -14,27 +14,13 @@ import styles from './StatCard.module.css';
  *   column — for values too long to share a half-width cell gracefully
  * @param {React.Ref} [props.valueRef] - Ref on the value element, so a parent
  *   can measure whether the value clips and decide to widen the card
- * @param {Function} [props.onClick] - Makes the whole card a button, for a
- *   card that opens a detail view
  */
-export function StatCard({
-  label,
-  value,
-  sub,
-  accent,
-  icon,
-  wide = false,
-  valueRef = null,
-  onClick = null,
-}) {
-  const className = [
-    styles.card,
-    wide ? styles.wide : "",
-    onClick ? styles.clickable : "",
-  ].filter(Boolean).join(" ");
-
-  const content = (
-    <>
+export function StatCard({ label, value, sub, accent, icon, wide = false, valueRef = null }) {
+  return (
+    <div
+      className={wide ? `${styles.card} ${styles.wide}` : styles.card}
+      data-accent={accent}
+    >
       <div className={styles.accentBar} />
       <div className={styles.iconWrapper}>
         {icon}
@@ -44,28 +30,6 @@ export function StatCard({
         <div ref={valueRef} className={styles.value}>{value}</div>
         {sub && <div className={styles.sub}>{sub}</div>}
       </div>
-    </>
-  );
-
-  // A card with a detail view is a real button, so it reaches the keyboard
-  // and screen readers without a click handler on a div.
-  if (onClick) {
-    return (
-      <button
-        type="button"
-        className={className}
-        data-accent={accent}
-        onClick={onClick}
-        aria-haspopup="dialog"
-      >
-        {content}
-      </button>
-    );
-  }
-
-  return (
-    <div className={className} data-accent={accent}>
-      {content}
     </div>
   );
 }
@@ -78,5 +42,4 @@ StatCard.propTypes = {
   icon: PropTypes.string.isRequired,
   wide: PropTypes.bool,
   valueRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
-  onClick: PropTypes.func,
 };
