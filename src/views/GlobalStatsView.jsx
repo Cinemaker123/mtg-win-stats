@@ -27,6 +27,7 @@ const NO_GAMES = [];
 const NO_DECKS = {};
 
 export function GlobalStatsView({ onBack, isDark, onToggleDark }) {
+  const [deckSortMode, setDeckSortMode] = useState("adjusted");
   const gamesQuery = useGamesQuery();
   const decksQuery = useDecksQuery();
   const games = gamesQuery.data ?? NO_GAMES;
@@ -137,6 +138,10 @@ export function GlobalStatsView({ onBack, isDark, onToggleDark }) {
   const [deckCardsWide, setDeckCardsWide] = useState(false);
   const bestName = stats.bestDeck ? stats.bestDeck.name : "-";
   const mostName = stats.mostPlayed ? stats.mostPlayed.name : "-";
+  const displayedDecks = [...stats.allDecks].sort((a, b) =>
+    b[deckSortMode === "raw" ? "winRate" : "adjusted"] -
+    a[deckSortMode === "raw" ? "winRate" : "adjusted"]
+  );
   useLayoutEffect(() => {
     const els = [bestNameRef.current, mostNameRef.current].filter(Boolean);
     if (!els.length) return undefined;
@@ -290,9 +295,28 @@ export function GlobalStatsView({ onBack, isDark, onToggleDark }) {
             {stats.allDecks.length > 0 && (
               <div className={styles.section}>
                 <div className={styles.sectionTitle}>Alle Decks</div>
+                <div className={styles.deckSortControls} role="group" aria-label="Deck-Sortierung">
+                  <button
+                    type="button"
+                    className={styles.deckSortButton}
+                    aria-pressed={deckSortMode === "raw"}
+                    onClick={() => setDeckSortMode("raw")}
+                  >
+                    Winrate
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.deckSortButton}
+                    aria-pressed={deckSortMode === "adjusted"}
+                    onClick={() => setDeckSortMode("adjusted")}
+                  >
+                    Geglättet
+                  </button>
+                </div>
                 <div className={styles.deckList}>
-                  {stats.allDecks.map((deck) => {
-                    const tier = getWinRateTier(deck.winRate);
+                  {displayedDecks.map((deck) => {
+                    const displayedRate = deckSortMode === "raw" ? deck.winRate : deck.adjusted;
+                    const tier = getWinRateTier(displayedRate);
                     return (
                       <StatRow
                         key={`${deck.player}-${deck.name}`}
@@ -307,7 +331,7 @@ export function GlobalStatsView({ onBack, isDark, onToggleDark }) {
                         name={deck.name}
                         meta={capitalize(deck.player)}
                         tier={tier}
-                        winRate={deck.winRate}
+                        winRate={displayedRate}
                         wins={deck.wins}
                         losses={deck.losses}
                       />
