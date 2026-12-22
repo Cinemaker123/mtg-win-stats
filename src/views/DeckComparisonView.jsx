@@ -75,7 +75,7 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
                 aria-pressed={sortMode === "raw"}
                 onClick={() => setSortMode("raw")}
               >
-                Unbereinigt
+                Winrate
               </button>
               <button
                 type="button"
@@ -83,7 +83,7 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
                 aria-pressed={sortMode === "adjusted"}
                 onClick={() => setSortMode("adjusted")}
               >
-                Bereinigt
+                Geglättet
               </button>
             </div>
             <div className={styles.deckList}>
