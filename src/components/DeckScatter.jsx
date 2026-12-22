@@ -66,7 +66,7 @@ const clusterOffsets = count => {
  * Touch: two-finger pinch zooms, one finger pans while zoomed in.
  * Double-click/double-tap zooms 2x towards the clicked point.
  * @param {Object} props
- * @param {Array} props.decks - Played decks ({ name, player, wins, losses, totalGames, winRate })
+ * @param {Array} props.decks - Played decks ({ name, player, owners?, wins, losses, totalGames, winRate })
  */
 export function DeckScatter({ decks }) {
   const [selectedKey, setSelectedKey] = useState(null);
@@ -391,7 +391,8 @@ export function DeckScatter({ decks }) {
             dotRadius = isClustered ? 5.5 : 6.5;
           }
 
-          const label = `${d.name} (${d.player}) — ${(d.winRate * 100).toFixed(1)}% · ${d.wins}W ${d.losses}L`;
+          const owners = d.owners?.length ? d.owners.join(", ") : d.player;
+          const label = `${d.name} (${owners}) — ${(d.winRate * 100).toFixed(1)}% · ${d.wins}W ${d.losses}L`;
 
           return (
             <g key={key} data-player={d.player}>
@@ -436,7 +437,7 @@ export function DeckScatter({ decks }) {
           <span className={styles.detailDot} data-player={selected.player} />
           <span className={styles.detailName}>{selected.name}</span>
           <span className={styles.detailMeta}>
-            {selected.player} · {(selected.winRate * 100).toFixed(1)}% · {selected.wins}W {selected.losses}L
+            {selected.owners?.length ? selected.owners.join(", ") : selected.player} · {(selected.winRate * 100).toFixed(1)}% · {selected.wins}W {selected.losses}L
           </span>
         </div>
       )}
@@ -448,6 +449,7 @@ DeckScatter.propTypes = {
   decks: PropTypes.arrayOf(PropTypes.shape({
     name: PropTypes.string.isRequired,
     player: PropTypes.string.isRequired,
+    owners: PropTypes.arrayOf(PropTypes.string),
     wins: PropTypes.number.isRequired,
     losses: PropTypes.number.isRequired,
     totalGames: PropTypes.number.isRequired,

@@ -50,6 +50,14 @@
   box-shadow: var(--shadow-md);
 }
 
+.scatterCard {
+  margin-bottom: 16px;
+  padding: 16px;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
 .deckRow {
   display: flex;
   align-items: center;

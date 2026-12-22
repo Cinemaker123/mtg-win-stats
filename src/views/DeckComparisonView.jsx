@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import PropTypes from "prop-types";
 
 import { useDecksQuery, useGamesQuery } from "../data/queries.js";
+import { DeckScatter } from "../components/DeckScatter.jsx";
 import { PlayerAvatar } from "../components/PlayerAvatar.jsx";
 import { ViewHeader } from "../components/ViewHeader.jsx";
 import { adjustedWinRate, combineAllDeckStats, formatPct, getWinRateTier, winRate } from "../utils/stats.js";
@@ -24,6 +25,8 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
     .filter(deck => deck.wins + deck.losses > 0)
     .map(deck => ({
       ...deck,
+      player: deck.owners.length === 1 ? deck.owners[0] : "shared",
+      totalGames: deck.wins + deck.losses,
       winRate: winRate(deck),
       adjusted: adjustedWinRate(deck),
       tier: getWinRateTier(winRate(deck)),
@@ -82,6 +85,9 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
               >
                 Bereinigt
               </button>
+            </div>
+            <div className={styles.scatterCard}>
+              <DeckScatter decks={decks} />
             </div>
             <div className={styles.deckList}>
               {decks.map(deck => (
