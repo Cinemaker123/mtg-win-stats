@@ -403,17 +403,20 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
                         >
                           <option value="">Deck eines anderen Spielers wählen...</option>
                           {knownPlayers
-                            .filter(owner => owner !== player && (decksByPlayer[owner] || []).length > 0)
+                            .filter(owner => owner !== player && (decksByPlayer[owner] || [])
+                              .some(deck => !/[()]/.test(deck.name)))
                             .map(owner => (
                               <optgroup key={owner} label={`＋ ${capitalize(owner)}`}>
-                                {(decksByPlayer[owner] || []).map(deck => (
+                                {(decksByPlayer[owner] || [])
+                                  .filter(deck => !/[()]/.test(deck.name))
+                                  .map(deck => (
                                   <option
                                     key={deck.id ?? `${owner}-${deck.name}`}
                                     value={JSON.stringify([owner, deck.id ?? deck.name])}
                                   >
                                     {deck.name}
                                   </option>
-                                ))}
+                                  ))}
                               </optgroup>
                             ))}
                         </select>

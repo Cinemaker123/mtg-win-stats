@@ -10,10 +10,16 @@ const { mutateAddDeck } = vi.hoisted(() => ({ mutateAddDeck: vi.fn() }));
 vi.mock("../data/queries.js", () => ({
   useDecksQuery: () => ({
     data: {
-      baum: [{ id: "baum-elves", name: "Elves", wins: 1, losses: 0 }],
+      baum: [
+        { id: "baum-elves", name: "Elves", wins: 1, losses: 0 },
+        { id: "baum-elves-wewy", name: "Elves (Wewy)", wins: 0, losses: 1 },
+      ],
       mary: [],
       pascal: [],
-      wewy: [{ id: "wewy-insekten", name: "Insekten", wins: 2, losses: 1 }],
+      wewy: [
+        { id: "wewy-insekten", name: "Insekten", wins: 2, losses: 1 },
+        { id: "wewy-insekten-baum", name: "Insekten (Baum)", wins: 0, losses: 1 },
+      ],
       lena: [],
       gast: [],
     },
@@ -132,6 +138,8 @@ describe("NewGameModal other players' decks", () => {
     });
     expect(otherDeckSelect.querySelector('optgroup[label="＋ Wewy"]')).toBeTruthy();
     expect(otherDeckSelect.querySelector('optgroup[label="＋ Baum"]')).toBeTruthy();
+    expect([...otherDeckSelect.options].map(option => option.textContent))
+      .toEqual(["Deck eines anderen Spielers wählen...", "Elves", "Insekten"]);
 
     fireEvent.change(otherDeckSelect, {
       target: { value: JSON.stringify(["wewy", "wewy-insekten"]) },
