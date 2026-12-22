@@ -10,6 +10,17 @@ import styles from "./NewGameModal.module.css";
 
 const OTHER_PLAYER_DECK_OPTION = "__other_player_deck__";
 
+function borrowedDeckOwner(deckName, knownPlayers) {
+  const suffix = deckName.match(/\s+\(([^()]+)\)$/);
+  if (!suffix) return null;
+  return knownPlayers.find(player => capitalize(player).toLowerCase() === suffix[1].trim().toLowerCase()) ?? null;
+}
+
+function displayDeckName(deckName, knownPlayers) {
+  const owner = borrowedDeckOwner(deckName, knownPlayers);
+  return owner ? deckName.replace(/\s+\([^()]+\)$/, "") : deckName;
+}
+
 /**
  * Format an ISO timestamp for a datetime-local input
  * @param {string} iso - ISO timestamp
@@ -342,6 +353,8 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
                 const decks = [...(decksByPlayer[player] || [])].sort(
                   (a, b) => (b.wins + b.losses) - (a.wins + a.losses)
                 );
+                const ownDecks = decks.filter(deck => !borrowedDeckOwner(deck.name, knownPlayers));
+                const borrowedDecks = decks.filter(deck => borrowedDeckOwner(deck.name, knownPlayers));
                 const currentDeck = deckByPlayer[player];
                 const deckMissing = currentDeck && !decks.some(d => d.name === currentDeck);
                 return (
@@ -437,9 +450,22 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
                           onChange={e => handleDeckSelection(player, e.target.value)}
                         >
                           <option value="">Deck wählen...</option>
-                          {decks.map(d => (
-                            <option key={d.name} value={d.name}>{d.name}</option>
-                          ))}
+                          {ownDecks.length > 0 && (
+                            <optgroup label="Eigene Decks">
+                              {ownDecks.map(deck => (
+                                <option key={deck.name} value={deck.name}>{deck.name}</option>
+                              ))}
+                            </optgroup>
+                          )}
+                          {borrowedDecks.length > 0 && (
+                            <optgroup label="Geliehene Decks">
+                              {borrowedDecks.map(deck => (
+                                <option key={deck.name} value={deck.name}>
+                                  {displayDeckName(deck.name, knownPlayers)}
+                                </option>
+                              ))}
+                            </optgroup>
+                          )}
                           {deckMissing && (
                             <option value={currentDeck}>{currentDeck}</option>
                           )}

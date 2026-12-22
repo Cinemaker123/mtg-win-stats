@@ -15,7 +15,12 @@ vi.mock("../data/queries.js", () => ({
         { id: "baum-elves-wewy", name: "Elves (Wewy)", wins: 0, losses: 1 },
       ],
       mary: [],
-      pascal: [],
+      pascal: [
+        { id: "pascal-fallout", name: "Fallout", wins: 1, losses: 10 },
+        { id: "pascal-daleks", name: "Daleks (Wewy)", wins: 1, losses: 0 },
+        { id: "pascal-ratten", name: "Ratten (Mary)", wins: 0, losses: 1 },
+        { id: "pascal-toxic", name: "Toxic (Wewy)", wins: 0, losses: 1 },
+      ],
       wewy: [
         { id: "wewy-insekten", name: "Insekten", wins: 2, losses: 1 },
         { id: "wewy-insekten-baum", name: "Insekten (Baum)", wins: 0, losses: 1 },
@@ -117,6 +122,22 @@ describe("NewGameModal participant seats", () => {
 });
 
 describe("NewGameModal other players' decks", () => {
+  it("groups borrowed decks separately and hides the owner suffix in the first picker", () => {
+    const { getByRole } = setup();
+    const deckSelect = getByRole("combobox", { name: "Pascal-Deck" });
+    const ownGroup = deckSelect.querySelector('optgroup[label="Eigene Decks"]');
+    const borrowedGroup = deckSelect.querySelector('optgroup[label="Geliehene Decks"]');
+
+    expect([...ownGroup.querySelectorAll("option")].map(option => [option.textContent, option.value]))
+      .toEqual([["Fallout", "Fallout"]]);
+    expect([...borrowedGroup.querySelectorAll("option")].map(option => [option.textContent, option.value]))
+      .toEqual([
+        ["Daleks", "Daleks (Wewy)"],
+        ["Ratten", "Ratten (Mary)"],
+        ["Toxic", "Toxic (Wewy)"],
+      ]);
+  });
+
   it("keeps the modal open while choosing another player's deck", () => {
     const { getByRole, onClose, overlay } = setup();
     fireEvent.change(getByRole("combobox", { name: "Pascal-Deck" }), {
