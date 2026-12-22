@@ -6,6 +6,7 @@ import {
   getWinRateTier,
   getDynamicStats,
   combineDeckStats,
+  combineAllDeckStats,
   playerGameHistory,
   getCurrentStreak,
   getLastPlayed,
@@ -167,6 +168,57 @@ describe("combineDeckStats", () => {
     }];
     const result = combineDeckStats(legacy, g, "pascal");
     expect(result.find(d => d.name === "Fallout").wins).toBe(2);
+  });
+});
+
+describe("combineAllDeckStats", () => {
+  it("merges a deck name with a trailing owner suffix", () => {
+    const result = combineAllDeckStats({
+      pascal: [{ name: "Insekten", wins: 1, losses: 0 }],
+      wewy: [{ name: "Insekten (Wewy)", wins: 0, losses: 2 }],
+    }, []);
+
+    expect(result).toEqual([
+      { name: "Insekten", wins: 1, losses: 2, owners: ["pascal", "wewy"] },
+    ]);
+  });
+
+  it("keeps other parenthetical deck variants distinct", () => {
+    const result = combineAllDeckStats({
+      pascal: [
+        { name: "Insekten", wins: 1, losses: 0 },
+        { name: "Insekten (Hive)", wins: 0, losses: 1 },
+      ],
+    }, []);
+
+    expect(result.map(deck => deck.name)).toEqual(["Insekten", "Insekten (Hive)"]);
+  });
+
+  it("merges matching deck names across owners and combines legacy plus game counts", () => {
+    const result = combineAllDeckStats({
+      pascal: [{ name: "Ratten (Mary)", wins: 0, losses: 1 }],
+      mary: [{ name: "ratten (mary)", wins: 2, losses: 0 }],
+      baum: [{ name: "Elves", wins: 0, losses: 0 }],
+    }, [
+      game("2026-08-20T18:00:00Z",
+        ["pascal", "RATTEN (MARY)", true],
+        ["mary", "Ratten (Mary)", false],
+      ),
+    ]);
+
+    expect(result).toEqual([
+      { name: "Ratten", wins: 3, losses: 2, owners: ["pascal", "mary"] },
+      { name: "Elves", wins: 0, losses: 0, owners: [] },
+    ]);
+  });
+
+  it("includes game-only decks owned by players outside the pod", () => {
+    const result = combineAllDeckStats({}, [
+      game("2026-08-20T18:00:00Z", ["guest", "Dragons", true]),
+    ]);
+    expect(result).toEqual([
+      { name: "Dragons", wins: 1, losses: 0, owners: ["guest"] },
+    ]);
   });
 });
 

@@ -18,7 +18,7 @@ import { PLAYERS, capitalize } from "../utils/stats.js";
 // Styles
 import styles from "./LandingPage.module.css";
 
-export function LandingPage({ onSelectPlayer, onShowGlobalStats, isDark, onToggleDark }) {
+export function LandingPage({ onSelectPlayer, onShowGlobalStats, onShowDeckComparison, isDark, onToggleDark }) {
   const [showNewGame, setShowNewGame] = useState(false);
   const { toast, showToast } = useToast();
 
@@ -98,13 +98,21 @@ export function LandingPage({ onSelectPlayer, onShowGlobalStats, isDark, onToggl
         />
       )}
 
-      {/* Archive link */}
-      <button
-        className={styles.archiveLink}
-        onClick={() => { window.location.hash = "/games"; }}
-      >
-        📜 Spielarchiv
-      </button>
+      {/* Secondary navigation */}
+      <div className={styles.secondaryLinks}>
+        <button
+          className={styles.archiveLink}
+          onClick={onShowDeckComparison}
+        >
+          🃏 Deckvergleich
+        </button>
+        <button
+          className={styles.archiveLink}
+          onClick={() => { window.location.hash = "/games"; }}
+        >
+          📜 Spielarchiv
+        </button>
+      </div>
     </div>
   );
 }
@@ -112,6 +120,7 @@ export function LandingPage({ onSelectPlayer, onShowGlobalStats, isDark, onToggl
 LandingPage.propTypes = {
   onSelectPlayer: PropTypes.func.isRequired,
   onShowGlobalStats: PropTypes.func.isRequired,
+  onShowDeckComparison: PropTypes.func.isRequired,
   isDark: PropTypes.bool.isRequired,
   onToggleDark: PropTypes.func.isRequired,
 };

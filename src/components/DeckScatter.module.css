@@ -98,3 +98,15 @@
   transition: r var(--transition-fast), stroke-width var(--transition-fast);
   pointer-events: none;
 }
+
+.dotSlice {
+  stroke: var(--color-surface);
+  stroke-width: 0.6;
+  pointer-events: none;
+}
+
+.dotOutline {
+  stroke: var(--color-surface);
+  stroke-width: 1.5;
+  pointer-events: none;
+}

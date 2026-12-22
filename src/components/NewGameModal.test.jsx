@@ -1,19 +1,39 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, fireEvent, cleanup } from "@testing-library/react";
+import { render, fireEvent, cleanup, waitFor } from "@testing-library/react";
+
+const { mutateAddDeck } = vi.hoisted(() => ({ mutateAddDeck: vi.fn() }));
 
 // The dirty-check is the safety-critical UI logic: a touched form must not be
 // thrown away by a stray backdrop tap or Escape. These tests isolate that,
 // so the data layer is mocked and the modal renders on its own.
 vi.mock("../data/queries.js", () => ({
   useDecksQuery: () => ({
-    data: { baum: [], mary: [], pascal: [], wewy: [], lena: [], gast: [] },
+    data: {
+      baum: [
+        { id: "baum-elves", name: "Elves", wins: 1, losses: 0 },
+        { id: "baum-elves-wewy", name: "Elves (Wewy)", wins: 0, losses: 1 },
+      ],
+      mary: [],
+      pascal: [
+        { id: "pascal-fallout", name: "Fallout", wins: 1, losses: 10 },
+        { id: "pascal-daleks", name: "Daleks (Wewy)", wins: 1, losses: 0 },
+        { id: "pascal-ratten", name: "Ratten (Mary)", wins: 0, losses: 1 },
+        { id: "pascal-toxic", name: "Toxic (Wewy)", wins: 0, losses: 1 },
+      ],
+      wewy: [
+        { id: "wewy-insekten", name: "Insekten", wins: 2, losses: 1 },
+        { id: "wewy-insekten-baum", name: "Insekten (Baum)", wins: 0, losses: 1 },
+      ],
+      lena: [],
+      gast: [],
+    },
     isLoading: false,
     isError: false,
   }),
 }));
 vi.mock("../data/mutations.js", () => ({
-  useAddDeck: () => ({ mutateAsync: vi.fn() }),
+  useAddDeck: () => ({ mutateAsync: mutateAddDeck }),
 }));
 vi.mock("../supabaseClient.js", () => ({
   addGame: vi.fn(),
@@ -23,7 +43,10 @@ vi.mock("../supabaseClient.js", () => ({
 
 import { NewGameModal } from "./NewGameModal.jsx";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
 
 function setup() {
   const onClose = vi.fn();
@@ -95,5 +118,61 @@ describe("NewGameModal participant seats", () => {
     // must still exist so a guest can be added without removing anyone.
     expect(getByText("＋ Neuer Spieler")).toBeTruthy();
     expect(getByText("Gast")).toBeTruthy();
+  });
+});
+
+describe("NewGameModal other players' decks", () => {
+  it("groups borrowed decks separately and hides the owner suffix in the first picker", () => {
+    const { getByRole } = setup();
+    const deckSelect = getByRole("combobox", { name: "Pascal-Deck" });
+    const ownGroup = deckSelect.querySelector('optgroup[label="Eigene Decks"]');
+    const borrowedGroup = deckSelect.querySelector('optgroup[label="Geliehene Decks"]');
+
+    expect([...ownGroup.querySelectorAll("option")].map(option => [option.textContent, option.value]))
+      .toEqual([["Fallout", "Fallout"]]);
+    expect([...borrowedGroup.querySelectorAll("option")].map(option => [option.textContent, option.value]))
+      .toEqual([
+        ["Daleks", "Daleks (Wewy)"],
+        ["Ratten", "Ratten (Mary)"],
+        ["Toxic", "Toxic (Wewy)"],
+      ]);
+  });
+
+  it("keeps the modal open while choosing another player's deck", () => {
+    const { getByRole, onClose, overlay } = setup();
+    fireEvent.change(getByRole("combobox", { name: "Pascal-Deck" }), {
+      target: { value: "__other_player_deck__" },
+    });
+
+    fireEvent.click(overlay);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("adds a selected deck to the current player's registry with the owner's name", async () => {
+    mutateAddDeck.mockResolvedValue("pascal-insekten");
+    const { getByRole } = setup();
+    const ownDeckSelect = getByRole("combobox", { name: "Pascal-Deck" });
+    fireEvent.change(ownDeckSelect, { target: { value: "__other_player_deck__" } });
+
+    const otherDeckSelect = getByRole("combobox", {
+      name: "Deck eines anderen Spielers für Pascal",
+    });
+    expect(otherDeckSelect.querySelector('optgroup[label="＋ Wewy"]')).toBeTruthy();
+    expect(otherDeckSelect.querySelector('optgroup[label="＋ Baum"]')).toBeTruthy();
+    expect([...otherDeckSelect.options].map(option => option.textContent))
+      .toEqual(["Deck eines anderen Spielers wählen...", "Elves", "Insekten"]);
+
+    fireEvent.change(otherDeckSelect, {
+      target: { value: JSON.stringify(["wewy", "wewy-insekten"]) },
+    });
+
+    await waitFor(() => {
+      expect(mutateAddDeck).toHaveBeenCalledWith({
+        player: "pascal",
+        name: "Insekten (Wewy)",
+      });
+      expect(getByRole("combobox", { name: "Pascal-Deck" }).value)
+        .toBe("Insekten (Wewy)");
+    });
   });
 });

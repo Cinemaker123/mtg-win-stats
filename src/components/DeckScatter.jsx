@@ -34,6 +34,18 @@ const coordinateKey = d => `${d.totalGames}:${d.winRate.toFixed(6)}`;
 
 const keyOf = d => `${d.player}-${d.name}`;
 
+function wedgePath(cx, cy, radius, index, count) {
+  const startAngle = -Math.PI / 2 + (index / count) * Math.PI * 2;
+  const endAngle = -Math.PI / 2 + ((index + 1) / count) * Math.PI * 2;
+  const startX = cx + radius * Math.cos(startAngle);
+  const startY = cy + radius * Math.sin(startAngle);
+  const endX = cx + radius * Math.cos(endAngle);
+  const endY = cy + radius * Math.sin(endAngle);
+  const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
+
+  return `M ${cx} ${cy} L ${startX} ${startY} A ${radius} ${radius} 0 ${largeArc} 1 ${endX} ${endY} Z`;
+}
+
 const clusterOffsets = count => {
   if (count === 1) return [[0, 0]];
 
@@ -66,7 +78,7 @@ const clusterOffsets = count => {
  * Touch: two-finger pinch zooms, one finger pans while zoomed in.
  * Double-click/double-tap zooms 2x towards the clicked point.
  * @param {Object} props
- * @param {Array} props.decks - Played decks ({ name, player, wins, losses, totalGames, winRate })
+ * @param {Array} props.decks - Played decks ({ name, player, owners?, wins, losses, totalGames, winRate })
  */
 export function DeckScatter({ decks }) {
   const [selectedKey, setSelectedKey] = useState(null);
@@ -391,17 +403,40 @@ export function DeckScatter({ decks }) {
             dotRadius = isClustered ? 5.5 : 6.5;
           }
 
-          const label = `${d.name} (${d.player}) — ${(d.winRate * 100).toFixed(1)}% · ${d.wins}W ${d.losses}L`;
+          const owners = d.owners?.length ? d.owners.join(", ") : d.player;
+          const ownerSlugs = d.owners?.length ? d.owners : [d.player];
+          const label = `${d.name} (${owners}) — ${(d.winRate * 100).toFixed(1)}% · ${d.wins}W ${d.losses}L`;
 
           return (
             <g key={key} data-player={d.player}>
-              <circle
-                cx={cx}
-                cy={cy}
-                r={dotRadius}
-                fill="var(--player-accent)"
-                className={isSelected ? styles.dotSelected : styles.dot}
-              />
+              {ownerSlugs.length > 1 ? (
+                <>
+                  {ownerSlugs.map((owner, index) => (
+                    <path
+                      key={owner}
+                      d={wedgePath(cx, cy, dotRadius, index, ownerSlugs.length)}
+                      data-player={owner}
+                      fill="var(--player-accent)"
+                      className={styles.dotSlice}
+                    />
+                  ))}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={dotRadius}
+                    fill="none"
+                    className={isSelected ? styles.dotSelected : styles.dotOutline}
+                  />
+                </>
+              ) : (
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={dotRadius}
+                  fill="var(--player-accent)"
+                  className={isSelected ? styles.dotSelected : styles.dot}
+                />
+              )}
 
               {/* Keyboard-only focus target (pointer taps are resolved by
                   handlePlotTap's nearest-point search on the whole plot,
@@ -436,7 +471,7 @@ export function DeckScatter({ decks }) {
           <span className={styles.detailDot} data-player={selected.player} />
           <span className={styles.detailName}>{selected.name}</span>
           <span className={styles.detailMeta}>
-            {selected.player} · {(selected.winRate * 100).toFixed(1)}% · {selected.wins}W {selected.losses}L
+            {selected.owners?.length ? selected.owners.join(", ") : selected.player} · {(selected.winRate * 100).toFixed(1)}% · {selected.wins}W {selected.losses}L
           </span>
         </div>
       )}
@@ -448,6 +483,7 @@ DeckScatter.propTypes = {
   decks: PropTypes.arrayOf(PropTypes.shape({
     name: PropTypes.string.isRequired,
     player: PropTypes.string.isRequired,
+    owners: PropTypes.arrayOf(PropTypes.string),
     wins: PropTypes.number.isRequired,
     losses: PropTypes.number.isRequired,
     totalGames: PropTypes.number.isRequired,
