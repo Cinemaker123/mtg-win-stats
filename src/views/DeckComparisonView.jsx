@@ -86,9 +86,6 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
                 Bereinigt
               </button>
             </div>
-            <div className={styles.scatterCard}>
-              <DeckScatter decks={decks} />
-            </div>
             <div className={styles.deckList}>
               {decks.map(deck => (
                 <div key={deck.name.toLowerCase()} className={styles.deckRow}>
@@ -111,6 +108,9 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
                   </div>
                 </div>
               ))}
+            </div>
+            <div className={styles.scatterCard}>
+              <DeckScatter decks={decks} />
             </div>
           </>
         )}

@@ -8,6 +8,8 @@ import { AddPlayer } from "./AddPlayer.jsx";
 import { PlayerAvatar } from "./PlayerAvatar.jsx";
 import styles from "./NewGameModal.module.css";
 
+const OTHER_PLAYER_DECK_OPTION = "__other_player_deck__";
+
 /**
  * Format an ISO timestamp for a datetime-local input
  * @param {string} iso - ISO timestamp
@@ -56,7 +58,8 @@ function sameDeckMap(a, b) {
  * small dice toggle marks the starting player independently of the winner.
  * Participants can be removed (✕, down to 2) and re-added via the free seat,
  * which is always available until the cap.
- * Decks are picked per player; "＋ Neues Deck" quick-adds to the registry.
+ * Decks are picked per player; decks borrowed from another player are copied
+ * to the participant's registry with the original owner's name appended.
  * @param {Object} props
  * @param {Object|null} props.editGame - Game to edit (null = create mode)
  * @param {Function} props.onClose - Close without saving
@@ -77,6 +80,7 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
   const [starter, setStarter] = useState(initial.starter);
   const [playedAt, setPlayedAt] = useState(initial.playedAt);
   const [addingDeckFor, setAddingDeckFor] = useState(null);
+  const [choosingOtherDeckFor, setChoosingOtherDeckFor] = useState(null);
   const [newDeckName, setNewDeckName] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -105,6 +109,7 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
   // opening snapshot means no handler has to remember to flag itself dirty.
   const isDirty =
     addingDeckFor !== null ||
+    choosingOtherDeckFor !== null ||
     newDeckName !== "" ||
     winner !== initial.winner ||
     starter !== initial.starter ||
@@ -200,6 +205,50 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
       console.error("Quick-add deck failed:", e);
       setError("Deck konnte nicht angelegt werden.");
     }
+  };
+
+  const selectOtherDeck = async (player, optionValue) => {
+    let source;
+    try {
+      const [owner, deckKey] = JSON.parse(optionValue);
+      const deck = (decksByPlayer[owner] || []).find(d => (d.id ?? d.name) === deckKey);
+      if (!deck) throw new Error("Selected source deck was not found");
+      source = { owner, deck };
+    } catch (e) {
+      console.error("Could not resolve other player's deck:", e);
+      setError("Deck konnte nicht gefunden werden.");
+      return;
+    }
+
+    const name = `${source.deck.name} (${capitalize(source.owner)})`;
+    const existing = (decksByPlayer[player] || []).find(
+      deck => deck.name.toLowerCase() === name.toLowerCase()
+    );
+    if (existing) {
+      setDeckByPlayer(decks => ({ ...decks, [player]: existing.name }));
+      setChoosingOtherDeckFor(null);
+      setError(null);
+      return;
+    }
+
+    try {
+      await addDeck.mutateAsync({ player, name });
+      setDeckByPlayer(decks => ({ ...decks, [player]: name }));
+      setChoosingOtherDeckFor(null);
+      setError(null);
+    } catch (e) {
+      console.error("Copy other player's deck failed:", e);
+      setError("Deck konnte nicht übernommen werden.");
+    }
+  };
+
+  const handleDeckSelection = (player, value) => {
+    if (value === OTHER_PLAYER_DECK_OPTION) {
+      setError(null);
+      setChoosingOtherDeckFor(player);
+      return;
+    }
+    setDeckByPlayer(decks => ({ ...decks, [player]: value }));
   };
 
   const isValid =
@@ -344,12 +393,45 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
                           OK
                         </button>
                       </div>
+                    ) : choosingOtherDeckFor === player ? (
+                      <div onClick={e => e.stopPropagation()}>
+                        <select
+                          className={styles.deckSelect}
+                          aria-label={`Deck eines anderen Spielers für ${capitalize(player)}`}
+                          value=""
+                          onChange={e => selectOtherDeck(player, e.target.value)}
+                        >
+                          <option value="">Deck eines anderen Spielers wählen...</option>
+                          {knownPlayers
+                            .filter(owner => owner !== player && (decksByPlayer[owner] || []).length > 0)
+                            .map(owner => (
+                              <optgroup key={owner} label={`＋ ${capitalize(owner)}`}>
+                                {(decksByPlayer[owner] || []).map(deck => (
+                                  <option
+                                    key={deck.id ?? `${owner}-${deck.name}`}
+                                    value={JSON.stringify([owner, deck.id ?? deck.name])}
+                                  >
+                                    {deck.name}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            ))}
+                        </select>
+                        <button
+                          type="button"
+                          className={styles.quickAdd}
+                          onClick={() => setChoosingOtherDeckFor(null)}
+                        >
+                          ← Eigenes Deck
+                        </button>
+                      </div>
                     ) : (
                       <div onClick={e => e.stopPropagation()}>
                         <select
                           className={styles.deckSelect}
+                          aria-label={`${capitalize(player)}-Deck`}
                           value={currentDeck || ""}
-                          onChange={e => setDeckByPlayer(d => ({ ...d, [player]: e.target.value }))}
+                          onChange={e => handleDeckSelection(player, e.target.value)}
                         >
                           <option value="">Deck wählen...</option>
                           {decks.map(d => (
@@ -358,6 +440,7 @@ export function NewGameModal({ editGame = null, onClose, onSaved, onDelete = nul
                           {deckMissing && (
                             <option value={currentDeck}>{currentDeck}</option>
                           )}
+                          <option value={OTHER_PLAYER_DECK_OPTION}>＋ Deck eines anderen Spielers</option>
                         </select>
                         <button
                           className={styles.quickAdd}
