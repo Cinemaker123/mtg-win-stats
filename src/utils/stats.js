@@ -294,7 +294,8 @@ export function combineDeckStats(legacyDecks, games, player) {
 
 /**
  * Combine each owner's legacy and game-derived deck counts, then merge
- * matching deck names across owners (case-insensitive).
+ * matching deck names across owners (case-insensitive). A trailing player
+ * name in parentheses is treated as an owner label and removed for matching.
  * @param {Object<string, Array>} decksByPlayer - registry decks grouped by owner
  * @param {Array} games - all games
  * @returns {Array<{name: string, wins: number, losses: number, players: number}>}
@@ -303,10 +304,19 @@ export function combineAllDeckStats(decksByPlayer, games) {
   const combined = new Map();
   const players = new Set(Object.keys(decksByPlayer));
   games.forEach(game => game.participants.forEach(participant => players.add(participant.player)));
+  const normalizeName = name => {
+    const trimmed = name.trim();
+    const ownerSuffix = trimmed.match(/\s+\(([^()]+)\)$/);
+    if (ownerSuffix && players.has(ownerSuffix[1].trim().toLowerCase())) {
+      return trimmed.slice(0, ownerSuffix.index).trim();
+    }
+    return trimmed;
+  };
   for (const player of players) {
     for (const deck of combineDeckStats(decksByPlayer[player] || [], games, player)) {
-      const key = deck.name.toLowerCase();
-      const entry = combined.get(key) || { name: deck.name, wins: 0, losses: 0, owners: new Set() };
+      const name = normalizeName(deck.name);
+      const key = name.toLowerCase();
+      const entry = combined.get(key) || { name, wins: 0, losses: 0, owners: new Set() };
       entry.wins += deck.wins;
       entry.losses += deck.losses;
       if (deck.wins + deck.losses > 0) entry.owners.add(player);

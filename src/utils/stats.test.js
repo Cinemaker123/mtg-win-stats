@@ -172,6 +172,28 @@ describe("combineDeckStats", () => {
 });
 
 describe("combineAllDeckStats", () => {
+  it("merges a deck name with a trailing owner suffix", () => {
+    const result = combineAllDeckStats({
+      pascal: [{ name: "Insekten", wins: 1, losses: 0 }],
+      wewy: [{ name: "Insekten (Wewy)", wins: 0, losses: 2 }],
+    }, []);
+
+    expect(result).toEqual([
+      { name: "Insekten", wins: 1, losses: 2, players: 2 },
+    ]);
+  });
+
+  it("keeps other parenthetical deck variants distinct", () => {
+    const result = combineAllDeckStats({
+      pascal: [
+        { name: "Insekten", wins: 1, losses: 0 },
+        { name: "Insekten (Hive)", wins: 0, losses: 1 },
+      ],
+    }, []);
+
+    expect(result.map(deck => deck.name)).toEqual(["Insekten", "Insekten (Hive)"]);
+  });
+
   it("merges matching deck names across owners and combines legacy plus game counts", () => {
     const result = combineAllDeckStats({
       pascal: [{ name: "Ratten (Mary)", wins: 0, losses: 1 }],
@@ -185,7 +207,7 @@ describe("combineAllDeckStats", () => {
     ]);
 
     expect(result).toEqual([
-      { name: "Ratten (Mary)", wins: 3, losses: 2, players: 2 },
+      { name: "Ratten", wins: 3, losses: 2, players: 2 },
       { name: "Elves", wins: 0, losses: 0, players: 0 },
     ]);
   });
