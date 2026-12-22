@@ -43,6 +43,14 @@ describe("DeckComparisonView", () => {
     expect(getByText("1W / 0L · Roh 100.0%")).toBeTruthy();
     expect(getByLabelText("Details ausblenden: Deck A").getAttribute("aria-expanded"))
       .toBe("true");
+
+    fireEvent.click(getByText("Winrate", { selector: "button" }));
+    const deckAGroup = getByText("Deck A").closest('[class*="deckGroup"]');
+    expect(deckAGroup.textContent).toContain("Winrate");
+    expect(deckAGroup.textContent).toContain("66.7%");
+    expect(deckAGroup.textContent).toContain("Geglättet 34.6%");
+    expect(deckAGroup.textContent).toContain("Geglättet 29.2%");
+    expect(deckAGroup.textContent).toContain("Geglättet 31.8%");
   });
 
   it("filters decks by name and minimum game count", () => {

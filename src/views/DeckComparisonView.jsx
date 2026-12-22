@@ -40,7 +40,6 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
       totalGames: deck.wins + deck.losses,
       winRate: winRate(deck),
       adjusted: adjustedWinRate(deck),
-      tier: getWinRateTier(adjustedWinRate(deck)),
     }))
     .sort((a, b) => b[sortMode === "raw" ? "winRate" : "adjusted"] - a[sortMode === "raw" ? "winRate" : "adjusted"]),
   [decksByPlayer, games, sortMode]);
@@ -140,6 +139,11 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
                 const key = deck.name.toLowerCase();
                 const expanded = expandedDecks.has(key);
                 const ownerRowsId = `deck-owners-${index}`;
+                const displayedRate = sortMode === "raw" ? deck.winRate : deck.adjusted;
+                const comparisonRate = sortMode === "raw" ? deck.adjusted : deck.winRate;
+                const displayedRateLabel = sortMode === "raw" ? "Winrate" : "Geglättet";
+                const comparisonRateLabel = sortMode === "raw" ? "Geglättet" : "Roh";
+                const displayedTier = getWinRateTier(displayedRate);
                 return (
                   <div key={key} className={styles.deckGroup}>
                     <div className={styles.deckRow}>
@@ -168,12 +172,12 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
                       <div className={styles.deckInfo}>
                         <div className={styles.deckName}>{deck.name}</div>
                         <div className={styles.deckRecord}>
-                          {deck.wins}W / {deck.losses}L · Roh {formatPct(deck.winRate)}
+                          {deck.wins}W / {deck.losses}L · {comparisonRateLabel} {formatPct(comparisonRate)}
                         </div>
                       </div>
-                      <div className={styles.winRate} data-tier={deck.tier.tier}>
-                        <span className={styles.rateLabel}>Geglättet</span>
-                        {deck.tier.icon} {formatPct(deck.adjusted)}
+                      <div className={styles.winRate} data-tier={displayedTier.tier}>
+                        <span className={styles.rateLabel}>{displayedRateLabel}</span>
+                        {displayedTier.icon} {formatPct(displayedRate)}
                       </div>
                     </div>
                     {expanded && (
@@ -181,7 +185,11 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
                         {deck.ownerStats.map(owner => {
                           const ownerRate = winRate(owner);
                           const ownerAdjusted = adjustedWinRate(owner);
-                          const ownerTier = getWinRateTier(ownerAdjusted);
+                          const ownerDisplayedRate = sortMode === "raw" ? ownerRate : ownerAdjusted;
+                          const ownerComparisonRate = sortMode === "raw" ? ownerAdjusted : ownerRate;
+                          const ownerDisplayedLabel = sortMode === "raw" ? "Winrate" : "Geglättet";
+                          const ownerComparisonLabel = sortMode === "raw" ? "Geglättet" : "Roh";
+                          const ownerTier = getWinRateTier(ownerDisplayedRate);
                           return (
                             <div key={owner.player} className={styles.ownerRow}>
                               <PlayerAvatar
@@ -191,11 +199,11 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
                               />
                               <div className={styles.ownerName}>{capitalize(owner.player)}</div>
                               <div className={styles.ownerRecord}>
-                                {owner.wins}W / {owner.losses}L · Roh {formatPct(ownerRate)}
+                                {owner.wins}W / {owner.losses}L · {ownerComparisonLabel} {formatPct(ownerComparisonRate)}
                               </div>
                               <div className={styles.ownerWinRate} data-tier={ownerTier.tier}>
-                                <span className={styles.rateLabel}>Geglättet</span>
-                                {formatPct(ownerAdjusted)}
+                                <span className={styles.rateLabel}>{ownerDisplayedLabel}</span>
+                                {ownerTier.icon} {formatPct(ownerDisplayedRate)}
                               </div>
                             </div>
                           );
