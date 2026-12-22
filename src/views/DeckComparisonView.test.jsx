@@ -28,35 +28,43 @@ function setup() {
 
 describe("DeckComparisonView", () => {
   it("shows smoothed rate as the main value and expands per-owner rows", () => {
-    const { getAllByText, getByLabelText, getByText } = setup();
+    const { getByLabelText, getByText } = setup();
 
-    expect(getAllByText("Geglättet").length).toBeGreaterThan(1);
-    expect(getByText(/34\.6%/)).toBeTruthy();
-    expect(getByText("2W / 1L · Roh 66.7%")).toBeTruthy();
+    let deckAGroup = getByText("Deck A").closest('[class*="deckGroup"]');
+    expect(deckAGroup.textContent).toContain("34.6%");
+    expect(deckAGroup.textContent).toContain("2W / 1L");
+    expect(deckAGroup.textContent).not.toContain("Geglättet");
     expect(getByLabelText("Besitzer anzeigen: Deck A")).toBeTruthy();
 
     fireEvent.click(getByLabelText("Besitzer anzeigen: Deck A"));
 
     expect(getByText("Pascal")).toBeTruthy();
     expect(getByText("Wewy")).toBeTruthy();
-    expect(getByText("1W / 1L · Roh 50.0%")).toBeTruthy();
-    expect(getByText("1W / 0L · Roh 100.0%")).toBeTruthy();
+    deckAGroup = getByText("Deck A").closest('[class*="deckGroup"]');
+    expect(deckAGroup.textContent).toContain("1W / 1L");
+    expect(deckAGroup.textContent).toContain("1W / 0L");
+    expect(deckAGroup.textContent).toContain("29.2%");
+    expect(deckAGroup.textContent).toContain("31.8%");
+    expect(deckAGroup.textContent).not.toContain("Roh");
+    expect(deckAGroup.textContent).not.toContain("Geglättet");
     expect(getByLabelText("Details ausblenden: Deck A").getAttribute("aria-expanded"))
       .toBe("true");
 
     fireEvent.click(getByText("Winrate", { selector: "button" }));
-    const deckAGroup = getByText("Deck A").closest('[class*="deckGroup"]');
-    expect(deckAGroup.textContent).toContain("Winrate");
+    deckAGroup = getByText("Deck A").closest('[class*="deckGroup"]');
     expect(deckAGroup.textContent).toContain("66.7%");
-    expect(deckAGroup.textContent).toContain("Geglättet 34.6%");
-    expect(deckAGroup.textContent).toContain("Geglättet 29.2%");
-    expect(deckAGroup.textContent).toContain("Geglättet 31.8%");
+    expect(deckAGroup.textContent).not.toContain("Roh");
+    expect(deckAGroup.textContent).not.toContain("Geglättet");
   });
 
-  it("filters decks by name and minimum game count", () => {
+  it("filters decks by name or owner, and by minimum game count", () => {
     const { getByLabelText, getByText, queryByText } = setup();
 
     fireEvent.change(getByLabelText("Deck suchen"), { target: { value: "deck a" } });
+    expect(getByText("Deck A")).toBeTruthy();
+    expect(queryByText("Deck B")).toBeNull();
+
+    fireEvent.change(getByLabelText("Deck suchen"), { target: { value: "wewy" } });
     expect(getByText("Deck A")).toBeTruthy();
     expect(queryByText("Deck B")).toBeNull();
 
@@ -64,5 +72,9 @@ describe("DeckComparisonView", () => {
     fireEvent.change(getByLabelText("Mindestanzahl Spiele"), { target: { value: "5" } });
     expect(getByText("Deck B")).toBeTruthy();
     expect(queryByText("Deck A")).toBeNull();
+    expect(getByLabelText("Mindestanzahl Spiele").querySelectorAll("option")[0].textContent)
+      .toBe("Alle Decks");
+    expect(getByLabelText("Mindestanzahl Spiele").querySelectorAll("option")[1].textContent)
+      .toBe("≥5 Spiele");
   });
 });

@@ -156,13 +156,6 @@
   font-weight: 800;
 }
 
-.rateLabel {
-  color: var(--color-text-muted);
-  font-family: var(--font-body);
-  font-size: 9px;
-  font-weight: 600;
-}
-
 .ownerRows {
   padding: 0 0 8px 36px;
 }

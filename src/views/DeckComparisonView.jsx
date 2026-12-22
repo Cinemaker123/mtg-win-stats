@@ -48,7 +48,8 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
     const query = search.trim().toLocaleLowerCase();
     return decks.filter(deck =>
       deck.totalGames >= minimumGames &&
-      (!query || deck.name.toLocaleLowerCase().includes(query))
+      (!query || deck.name.toLocaleLowerCase().includes(query) ||
+        deck.ownerStats.some(owner => capitalize(owner.player).toLocaleLowerCase().includes(query)))
     );
   }, [decks, minimumGames, search]);
 
@@ -128,8 +129,8 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
                 onChange={event => setMinimumGames(Number(event.target.value))}
                 aria-label="Mindestanzahl Spiele"
               >
-                <option value={0}>Alle Stichproben</option>
-                <option value={PROVEN_DECK_GAMES}>Mindestens {PROVEN_DECK_GAMES} Spiele</option>
+                <option value={0}>Alle Decks</option>
+                <option value={PROVEN_DECK_GAMES}>≥{PROVEN_DECK_GAMES} Spiele</option>
               </select>
             </div>
             <div className={styles.deckList}>
@@ -140,9 +141,6 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
                 const expanded = expandedDecks.has(key);
                 const ownerRowsId = `deck-owners-${index}`;
                 const displayedRate = sortMode === "raw" ? deck.winRate : deck.adjusted;
-                const comparisonRate = sortMode === "raw" ? deck.adjusted : deck.winRate;
-                const displayedRateLabel = sortMode === "raw" ? "Winrate" : "Geglättet";
-                const comparisonRateLabel = sortMode === "raw" ? "Geglättet" : "Roh";
                 const displayedTier = getWinRateTier(displayedRate);
                 return (
                   <div key={key} className={styles.deckGroup}>
@@ -172,11 +170,10 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
                       <div className={styles.deckInfo}>
                         <div className={styles.deckName}>{deck.name}</div>
                         <div className={styles.deckRecord}>
-                          {deck.wins}W / {deck.losses}L · {comparisonRateLabel} {formatPct(comparisonRate)}
+                          {deck.wins}W / {deck.losses}L
                         </div>
                       </div>
                       <div className={styles.winRate} data-tier={displayedTier.tier}>
-                        <span className={styles.rateLabel}>{displayedRateLabel}</span>
                         {displayedTier.icon} {formatPct(displayedRate)}
                       </div>
                     </div>
@@ -186,9 +183,6 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
                           const ownerRate = winRate(owner);
                           const ownerAdjusted = adjustedWinRate(owner);
                           const ownerDisplayedRate = sortMode === "raw" ? ownerRate : ownerAdjusted;
-                          const ownerComparisonRate = sortMode === "raw" ? ownerAdjusted : ownerRate;
-                          const ownerDisplayedLabel = sortMode === "raw" ? "Winrate" : "Geglättet";
-                          const ownerComparisonLabel = sortMode === "raw" ? "Geglättet" : "Roh";
                           const ownerTier = getWinRateTier(ownerDisplayedRate);
                           return (
                             <div key={owner.player} className={styles.ownerRow}>
@@ -199,10 +193,9 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
                               />
                               <div className={styles.ownerName}>{capitalize(owner.player)}</div>
                               <div className={styles.ownerRecord}>
-                                {owner.wins}W / {owner.losses}L · {ownerComparisonLabel} {formatPct(ownerComparisonRate)}
+                                {owner.wins}W / {owner.losses}L
                               </div>
                               <div className={styles.ownerWinRate} data-tier={ownerTier.tier}>
-                                <span className={styles.rateLabel}>{ownerDisplayedLabel}</span>
                                 {ownerTier.icon} {formatPct(ownerDisplayedRate)}
                               </div>
                             </div>
