@@ -179,7 +179,16 @@ describe("combineAllDeckStats", () => {
     }, []);
 
     expect(result).toEqual([
-      { name: "Insekten", wins: 1, losses: 2, owners: ["pascal", "wewy"] },
+      {
+        name: "Insekten",
+        wins: 1,
+        losses: 2,
+        owners: ["pascal", "wewy"],
+        ownerStats: [
+          { player: "pascal", wins: 1, losses: 0 },
+          { player: "wewy", wins: 0, losses: 2 },
+        ],
+      },
     ]);
   });
 
@@ -207,8 +216,17 @@ describe("combineAllDeckStats", () => {
     ]);
 
     expect(result).toEqual([
-      { name: "Ratten", wins: 3, losses: 2, owners: ["pascal", "mary"] },
-      { name: "Elves", wins: 0, losses: 0, owners: [] },
+      {
+        name: "Ratten",
+        wins: 3,
+        losses: 2,
+        owners: ["pascal", "mary"],
+        ownerStats: [
+          { player: "pascal", wins: 1, losses: 1 },
+          { player: "mary", wins: 2, losses: 1 },
+        ],
+      },
+      { name: "Elves", wins: 0, losses: 0, owners: [], ownerStats: [] },
     ]);
   });
 
@@ -217,7 +235,13 @@ describe("combineAllDeckStats", () => {
       game("2026-08-20T18:00:00Z", ["guest", "Dragons", true]),
     ]);
     expect(result).toEqual([
-      { name: "Dragons", wins: 1, losses: 0, owners: ["guest"] },
+      {
+        name: "Dragons",
+        wins: 1,
+        losses: 0,
+        owners: ["guest"],
+        ownerStats: [{ player: "guest", wins: 1, losses: 0 }],
+      },
     ]);
   });
 });

@@ -5,7 +5,15 @@ import { useDecksQuery, useGamesQuery } from "../data/queries.js";
 import { DeckScatter } from "../components/DeckScatter.jsx";
 import { PlayerAvatar } from "../components/PlayerAvatar.jsx";
 import { ViewHeader } from "../components/ViewHeader.jsx";
-import { adjustedWinRate, combineAllDeckStats, formatPct, getWinRateTier, winRate } from "../utils/stats.js";
+import {
+  adjustedWinRate,
+  capitalize,
+  combineAllDeckStats,
+  formatPct,
+  getWinRateTier,
+  PROVEN_DECK_GAMES,
+  winRate,
+} from "../utils/stats.js";
 
 import styles from "./DeckComparisonView.module.css";
 
@@ -14,6 +22,9 @@ const NO_DECKS = {};
 
 export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
   const [sortMode, setSortMode] = useState("adjusted");
+  const [search, setSearch] = useState("");
+  const [minimumGames, setMinimumGames] = useState(0);
+  const [expandedDecks, setExpandedDecks] = useState(() => new Set());
   const gamesQuery = useGamesQuery();
   const decksQuery = useDecksQuery();
   const decksByPlayer = decksQuery.data ?? NO_DECKS;
@@ -29,10 +40,27 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
       totalGames: deck.wins + deck.losses,
       winRate: winRate(deck),
       adjusted: adjustedWinRate(deck),
-      tier: getWinRateTier(winRate(deck)),
+      tier: getWinRateTier(adjustedWinRate(deck)),
     }))
     .sort((a, b) => b[sortMode === "raw" ? "winRate" : "adjusted"] - a[sortMode === "raw" ? "winRate" : "adjusted"]),
   [decksByPlayer, games, sortMode]);
+
+  const visibleDecks = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    return decks.filter(deck =>
+      deck.totalGames >= minimumGames &&
+      (!query || deck.name.toLocaleLowerCase().includes(query))
+    );
+  }, [decks, minimumGames, search]);
+
+  const toggleDeck = (key) => {
+    setExpandedDecks(current => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
 
   return (
     <div className={styles.container}>
@@ -86,31 +114,100 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
                 Geglättet
               </button>
             </div>
+            <div className={styles.filters}>
+              <input
+                type="search"
+                className={styles.searchInput}
+                value={search}
+                onChange={event => setSearch(event.target.value)}
+                placeholder="Deck suchen..."
+                aria-label="Deck suchen"
+              />
+              <select
+                className={styles.minimumGames}
+                value={minimumGames}
+                onChange={event => setMinimumGames(Number(event.target.value))}
+                aria-label="Mindestanzahl Spiele"
+              >
+                <option value={0}>Alle Stichproben</option>
+                <option value={PROVEN_DECK_GAMES}>Mindestens {PROVEN_DECK_GAMES} Spiele</option>
+              </select>
+            </div>
             <div className={styles.deckList}>
-              {decks.map(deck => (
-                <div key={deck.name.toLowerCase()} className={styles.deckRow}>
-                  <div className={styles.owners} aria-label={`Besitzer: ${deck.owners.join(", ")}`}>
-                    {deck.owners.map(owner => (
-                      <PlayerAvatar
-                        key={owner}
-                        player={owner}
-                        flat
-                        className={styles.ownerAvatar}
-                      />
-                    ))}
+              {visibleDecks.length === 0 ? (
+                <div className={styles.noResults}>Keine Decks für diese Suche oder diesen Filter.</div>
+              ) : visibleDecks.map((deck, index) => {
+                const key = deck.name.toLowerCase();
+                const expanded = expandedDecks.has(key);
+                const ownerRowsId = `deck-owners-${index}`;
+                return (
+                  <div key={key} className={styles.deckGroup}>
+                    <div className={styles.deckRow}>
+                      {deck.ownerStats.length > 1 ? (
+                        <button
+                          type="button"
+                          className={styles.expandButton}
+                          aria-label={`${expanded ? "Details ausblenden" : "Besitzer anzeigen"}: ${deck.name}`}
+                          aria-expanded={expanded}
+                          aria-controls={ownerRowsId}
+                          onClick={() => toggleDeck(key)}
+                        >
+                          {expanded ? "▾" : "▸"}
+                        </button>
+                      ) : <span className={styles.expandPlaceholder} />}
+                      <div className={styles.owners} aria-label={`Besitzer: ${deck.owners.join(", ")}`}>
+                        {deck.owners.map(owner => (
+                          <PlayerAvatar
+                            key={owner}
+                            player={owner}
+                            flat
+                            className={styles.ownerAvatar}
+                          />
+                        ))}
+                      </div>
+                      <div className={styles.deckInfo}>
+                        <div className={styles.deckName}>{deck.name}</div>
+                        <div className={styles.deckRecord}>
+                          {deck.wins}W / {deck.losses}L · Roh {formatPct(deck.winRate)}
+                        </div>
+                      </div>
+                      <div className={styles.winRate} data-tier={deck.tier.tier}>
+                        <span className={styles.rateLabel}>Geglättet</span>
+                        {deck.tier.icon} {formatPct(deck.adjusted)}
+                      </div>
+                    </div>
+                    {expanded && (
+                      <div id={ownerRowsId} className={styles.ownerRows}>
+                        {deck.ownerStats.map(owner => {
+                          const ownerRate = winRate(owner);
+                          const ownerAdjusted = adjustedWinRate(owner);
+                          const ownerTier = getWinRateTier(ownerAdjusted);
+                          return (
+                            <div key={owner.player} className={styles.ownerRow}>
+                              <PlayerAvatar
+                                player={owner.player}
+                                flat
+                                className={styles.ownerAvatar}
+                              />
+                              <div className={styles.ownerName}>{capitalize(owner.player)}</div>
+                              <div className={styles.ownerRecord}>
+                                {owner.wins}W / {owner.losses}L · Roh {formatPct(ownerRate)}
+                              </div>
+                              <div className={styles.ownerWinRate} data-tier={ownerTier.tier}>
+                                <span className={styles.rateLabel}>Geglättet</span>
+                                {formatPct(ownerAdjusted)}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
-                  <div className={styles.deckInfo}>
-                    <div className={styles.deckName}>{deck.name}</div>
-                    <div className={styles.deckRecord}>{deck.wins}W / {deck.losses}L</div>
-                  </div>
-                  <div className={styles.winRate} data-tier={deck.tier.tier}>
-                    {deck.tier.icon} {formatPct(deck.winRate)}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
             <div className={styles.scatterCard}>
-              <DeckScatter decks={decks} />
+              <DeckScatter decks={visibleDecks} />
             </div>
           </>
         )}

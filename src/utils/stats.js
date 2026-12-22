@@ -298,7 +298,7 @@ export function combineDeckStats(legacyDecks, games, player) {
  * name in parentheses is treated as an owner label and removed for matching.
  * @param {Object<string, Array>} decksByPlayer - registry decks grouped by owner
  * @param {Array} games - all games
- * @returns {Array<{name: string, wins: number, losses: number, owners: string[]}>}
+ * @returns {Array<{name: string, wins: number, losses: number, owners: string[], ownerStats: Array<{player: string, wins: number, losses: number}>}>}
  */
 export function combineAllDeckStats(decksByPlayer, games) {
   const combined = new Map();
@@ -316,18 +316,31 @@ export function combineAllDeckStats(decksByPlayer, games) {
     for (const deck of combineDeckStats(decksByPlayer[player] || [], games, player)) {
       const name = normalizeName(deck.name);
       const key = name.toLowerCase();
-      const entry = combined.get(key) || { name, wins: 0, losses: 0, owners: new Set() };
+      const entry = combined.get(key) || {
+        name,
+        wins: 0,
+        losses: 0,
+        owners: new Set(),
+        ownerStats: new Map(),
+      };
       entry.wins += deck.wins;
       entry.losses += deck.losses;
-      if (deck.wins + deck.losses > 0) entry.owners.add(player);
+      if (deck.wins + deck.losses > 0) {
+        entry.owners.add(player);
+        const ownerStats = entry.ownerStats.get(player) || { wins: 0, losses: 0 };
+        ownerStats.wins += deck.wins;
+        ownerStats.losses += deck.losses;
+        entry.ownerStats.set(player, ownerStats);
+      }
       combined.set(key, entry);
     }
   }
-  return [...combined.values()].map(({ name, wins, losses, owners }) => ({
+  return [...combined.values()].map(({ name, wins, losses, owners, ownerStats }) => ({
     name,
     wins,
     losses,
     owners: [...owners],
+    ownerStats: [...ownerStats].map(([player, stats]) => ({ player, ...stats })),
   }));
 }
 
