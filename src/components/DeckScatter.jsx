@@ -34,6 +34,18 @@ const coordinateKey = d => `${d.totalGames}:${d.winRate.toFixed(6)}`;
 
 const keyOf = d => `${d.player}-${d.name}`;
 
+function wedgePath(cx, cy, radius, index, count) {
+  const startAngle = -Math.PI / 2 + (index / count) * Math.PI * 2;
+  const endAngle = -Math.PI / 2 + ((index + 1) / count) * Math.PI * 2;
+  const startX = cx + radius * Math.cos(startAngle);
+  const startY = cy + radius * Math.sin(startAngle);
+  const endX = cx + radius * Math.cos(endAngle);
+  const endY = cy + radius * Math.sin(endAngle);
+  const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
+
+  return `M ${cx} ${cy} L ${startX} ${startY} A ${radius} ${radius} 0 ${largeArc} 1 ${endX} ${endY} Z`;
+}
+
 const clusterOffsets = count => {
   if (count === 1) return [[0, 0]];
 
@@ -392,17 +404,39 @@ export function DeckScatter({ decks }) {
           }
 
           const owners = d.owners?.length ? d.owners.join(", ") : d.player;
+          const ownerSlugs = d.owners?.length ? d.owners : [d.player];
           const label = `${d.name} (${owners}) — ${(d.winRate * 100).toFixed(1)}% · ${d.wins}W ${d.losses}L`;
 
           return (
             <g key={key} data-player={d.player}>
-              <circle
-                cx={cx}
-                cy={cy}
-                r={dotRadius}
-                fill="var(--player-accent)"
-                className={isSelected ? styles.dotSelected : styles.dot}
-              />
+              {ownerSlugs.length > 1 ? (
+                <>
+                  {ownerSlugs.map((owner, index) => (
+                    <path
+                      key={owner}
+                      d={wedgePath(cx, cy, dotRadius, index, ownerSlugs.length)}
+                      data-player={owner}
+                      fill="var(--player-accent)"
+                      className={styles.dotSlice}
+                    />
+                  ))}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={dotRadius}
+                    fill="none"
+                    className={isSelected ? styles.dotSelected : styles.dotOutline}
+                  />
+                </>
+              ) : (
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={dotRadius}
+                  fill="var(--player-accent)"
+                  className={isSelected ? styles.dotSelected : styles.dot}
+                />
+              )}
 
               {/* Keyboard-only focus target (pointer taps are resolved by
                   handlePlotTap's nearest-point search on the whole plot,
