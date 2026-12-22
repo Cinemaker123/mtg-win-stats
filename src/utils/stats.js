@@ -293,6 +293,35 @@ export function combineDeckStats(legacyDecks, games, player) {
 }
 
 /**
+ * Combine each owner's legacy and game-derived deck counts, then merge
+ * matching deck names across owners (case-insensitive).
+ * @param {Object<string, Array>} decksByPlayer - registry decks grouped by owner
+ * @param {Array} games - all games
+ * @returns {Array<{name: string, wins: number, losses: number, players: number}>}
+ */
+export function combineAllDeckStats(decksByPlayer, games) {
+  const combined = new Map();
+  const players = new Set(Object.keys(decksByPlayer));
+  games.forEach(game => game.participants.forEach(participant => players.add(participant.player)));
+  for (const player of players) {
+    for (const deck of combineDeckStats(decksByPlayer[player] || [], games, player)) {
+      const key = deck.name.toLowerCase();
+      const entry = combined.get(key) || { name: deck.name, wins: 0, losses: 0, owners: new Set() };
+      entry.wins += deck.wins;
+      entry.losses += deck.losses;
+      if (deck.wins + deck.losses > 0) entry.owners.add(player);
+      combined.set(key, entry);
+    }
+  }
+  return [...combined.values()].map(({ name, wins, losses, owners }) => ({
+    name,
+    wins,
+    losses,
+    players: owners.size,
+  }));
+}
+
+/**
  * A player's own recorded games, newest first, with the deck/result for
  * each. Legacy baseline stats (pre-Data Model v2) have no per-game
  * timestamps and are not represented here.

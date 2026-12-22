@@ -119,8 +119,10 @@ work. An invalid hash normalizes to `#/`.
   seats) upserts one `players` row. The table's unique constraint is the dedupe
   guard, not client code. An added player plays, owns decks, and shows in the
   archive, because `getDecksByPlayer()` unions `PLAYERS` with the live slugs.
-  But every statistic keys off `PLAYERS` in `stats.js`, so an added player stays
-  out of all rankings until you add them there on purpose. The `#/tracker/<slug>`
+  But pod rankings key off `PLAYERS` in `stats.js`, so an added player stays
+  out of those rankings until you add them there on purpose. The `#/decks`
+  comparison page is an exception: it combines played deck names and totals
+  across every owner. The `#/tracker/<slug>`
   route is also gated on `PLAYERS`, so an added player has no dashboard. Their
   name in the archive does not link anywhere. This is on purpose: the dashboards
   are pod-only.

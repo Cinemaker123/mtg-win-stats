@@ -13,6 +13,7 @@ import { LandingPage } from "./views/LandingPage.jsx";
 import { TrackerView } from "./views/TrackerView.jsx";
 import { GlobalStatsView } from "./views/GlobalStatsView.jsx";
 import { GamesArchiveView } from "./views/GamesArchiveView.jsx";
+import { DeckComparisonView } from "./views/DeckComparisonView.jsx";
 
 // Utils
 import { PLAYERS } from "./utils/stats.js";
@@ -22,8 +23,8 @@ import styles from "./App.module.css";
 
 /**
  * Parse the current location hash into a route.
- * Routes: `#/` (landing), `#/tracker/<player>`, `#/global`, `#/games`
- * @returns {{view: 'landing'|'tracker'|'global'|'games', player: string|null}}
+ * Routes: `#/` (landing), `#/tracker/<player>`, `#/global`, `#/games`, `#/decks`
+ * @returns {{view: 'landing'|'tracker'|'global'|'games'|'decks', player: string|null}}
  */
 function parseHash() {
   const hash = window.location.hash.replace(/^#/, "");
@@ -36,6 +37,9 @@ function parseHash() {
   }
   if (hash === "/games") {
     return { view: "games", player: null };
+  }
+  if (hash === "/decks") {
+    return { view: "decks", player: null };
   }
   return { view: "landing", player: null };
 }
@@ -89,6 +93,10 @@ export default function App() {
     window.location.hash = "/global";
   };
 
+  const handleShowDeckComparison = () => {
+    window.location.hash = "/decks";
+  };
+
   const handleBack = () => {
     window.location.hash = "/";
   };
@@ -104,6 +112,7 @@ export default function App() {
           <LandingPage
             onSelectPlayer={handleSelectPlayer}
             onShowGlobalStats={handleShowGlobalStats}
+            onShowDeckComparison={handleShowDeckComparison}
             {...themeProps}
           />
         )}
@@ -115,6 +124,9 @@ export default function App() {
         )}
         {route.view === 'games' && (
           <GamesArchiveView onBack={handleBack} {...themeProps} />
+        )}
+        {route.view === 'decks' && (
+          <DeckComparisonView onBack={handleBack} {...themeProps} />
         )}
 
       {showDie && <RollingD20 onLanded={handleDieLanded} />}

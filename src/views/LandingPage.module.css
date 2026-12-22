@@ -176,6 +176,17 @@
   transition: color var(--transition-fast);
 }
 
+.secondaryLinks {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.secondaryLinks .archiveLink {
+  margin: 12px 0 0;
+}
+
 .archiveLink:hover {
   color: var(--color-text);
 }

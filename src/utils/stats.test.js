@@ -6,6 +6,7 @@ import {
   getWinRateTier,
   getDynamicStats,
   combineDeckStats,
+  combineAllDeckStats,
   playerGameHistory,
   getCurrentStreak,
   getLastPlayed,
@@ -167,6 +168,35 @@ describe("combineDeckStats", () => {
     }];
     const result = combineDeckStats(legacy, g, "pascal");
     expect(result.find(d => d.name === "Fallout").wins).toBe(2);
+  });
+});
+
+describe("combineAllDeckStats", () => {
+  it("merges matching deck names across owners and combines legacy plus game counts", () => {
+    const result = combineAllDeckStats({
+      pascal: [{ name: "Ratten (Mary)", wins: 0, losses: 1 }],
+      mary: [{ name: "ratten (mary)", wins: 2, losses: 0 }],
+      baum: [{ name: "Elves", wins: 0, losses: 0 }],
+    }, [
+      game("2026-08-20T18:00:00Z",
+        ["pascal", "RATTEN (MARY)", true],
+        ["mary", "Ratten (Mary)", false],
+      ),
+    ]);
+
+    expect(result).toEqual([
+      { name: "Ratten (Mary)", wins: 3, losses: 2, players: 2 },
+      { name: "Elves", wins: 0, losses: 0, players: 0 },
+    ]);
+  });
+
+  it("includes game-only decks owned by players outside the pod", () => {
+    const result = combineAllDeckStats({}, [
+      game("2026-08-20T18:00:00Z", ["guest", "Dragons", true]),
+    ]);
+    expect(result).toEqual([
+      { name: "Dragons", wins: 1, losses: 0, players: 1 },
+    ]);
   });
 });
 
