@@ -298,7 +298,7 @@ export function combineDeckStats(legacyDecks, games, player) {
  * name in parentheses is treated as an owner label and removed for matching.
  * @param {Object<string, Array>} decksByPlayer - registry decks grouped by owner
  * @param {Array} games - all games
- * @returns {Array<{name: string, wins: number, losses: number, players: number}>}
+ * @returns {Array<{name: string, wins: number, losses: number, owners: string[]}>}
  */
 export function combineAllDeckStats(decksByPlayer, games) {
   const combined = new Map();
@@ -327,7 +327,7 @@ export function combineAllDeckStats(decksByPlayer, games) {
     name,
     wins,
     losses,
-    players: owners.size,
+    owners: [...owners],
   }));
 }
 

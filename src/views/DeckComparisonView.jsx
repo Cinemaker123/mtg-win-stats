@@ -1,10 +1,10 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import PropTypes from "prop-types";
 
 import { useDecksQuery, useGamesQuery } from "../data/queries.js";
-import { StatRow } from "../components/StatRow.jsx";
+import { PlayerAvatar } from "../components/PlayerAvatar.jsx";
 import { ViewHeader } from "../components/ViewHeader.jsx";
-import { adjustedWinRate, combineAllDeckStats, getWinRateTier, winRate } from "../utils/stats.js";
+import { adjustedWinRate, combineAllDeckStats, formatPct, getWinRateTier, winRate } from "../utils/stats.js";
 
 import styles from "./DeckComparisonView.module.css";
 
@@ -12,6 +12,7 @@ const NO_GAMES = [];
 const NO_DECKS = {};
 
 export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
+  const [sortMode, setSortMode] = useState("adjusted");
   const gamesQuery = useGamesQuery();
   const decksQuery = useDecksQuery();
   const decksByPlayer = decksQuery.data ?? NO_DECKS;
@@ -25,8 +26,10 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
       ...deck,
       winRate: winRate(deck),
       adjusted: adjustedWinRate(deck),
+      tier: getWinRateTier(winRate(deck)),
     }))
-    .sort((a, b) => b.adjusted - a.adjusted), [decksByPlayer, games]);
+    .sort((a, b) => b[sortMode === "raw" ? "winRate" : "adjusted"] - a[sortMode === "raw" ? "winRate" : "adjusted"]),
+  [decksByPlayer, games, sortMode]);
 
   return (
     <div className={styles.container}>
@@ -62,23 +65,45 @@ export function DeckComparisonView({ onBack, isDark, onToggleDark }) {
           </div>
         ) : (
           <>
-            <p className={styles.description}>
-              Gleich benannte Decks aller Spieler sind zusammengefasst und nach
-              bereinigter Winrate sortiert.
-            </p>
+            <div className={styles.sortControls} role="group" aria-label="Sortierung">
+              <button
+                type="button"
+                className={styles.sortButton}
+                aria-pressed={sortMode === "raw"}
+                onClick={() => setSortMode("raw")}
+              >
+                Unbereinigt
+              </button>
+              <button
+                type="button"
+                className={styles.sortButton}
+                aria-pressed={sortMode === "adjusted"}
+                onClick={() => setSortMode("adjusted")}
+              >
+                Bereinigt
+              </button>
+            </div>
             <div className={styles.deckList}>
               {decks.map(deck => (
-                <StatRow
-                  key={deck.name.toLowerCase()}
-                  variant="deck"
-                  avatar={<span className={styles.deckIcon}>🃏</span>}
-                  name={deck.name}
-                  meta={`${deck.players} Spieler · ${deck.wins + deck.losses} Spiele`}
-                  tier={getWinRateTier(deck.winRate)}
-                  winRate={deck.winRate}
-                  wins={deck.wins}
-                  losses={deck.losses}
-                />
+                <div key={deck.name.toLowerCase()} className={styles.deckRow}>
+                  <div className={styles.owners} aria-label={`Besitzer: ${deck.owners.join(", ")}`}>
+                    {deck.owners.map(owner => (
+                      <PlayerAvatar
+                        key={owner}
+                        player={owner}
+                        flat
+                        className={styles.ownerAvatar}
+                      />
+                    ))}
+                  </div>
+                  <div className={styles.deckInfo}>
+                    <div className={styles.deckName}>{deck.name}</div>
+                    <div className={styles.deckRecord}>{deck.wins}W / {deck.losses}L</div>
+                  </div>
+                  <div className={styles.winRate} data-tier={deck.tier.tier}>
+                    {deck.tier.icon} {formatPct(deck.winRate)}
+                  </div>
+                </div>
               ))}
             </div>
           </>
